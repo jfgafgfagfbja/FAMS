@@ -38,7 +38,15 @@ class EvidenceImage extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: _broken),
+        child: Image.network(
+          url,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          // errorBuilder thay ca Image nen mat width/height: khong co SizedBox thi Center no
+          // het cho, trong ListTile.leading se day title xuong con vai pixel.
+          errorBuilder: (context, error, stack) => SizedBox(width: size, height: size, child: _broken(context, error, stack)),
+        ),
       ),
     );
   }

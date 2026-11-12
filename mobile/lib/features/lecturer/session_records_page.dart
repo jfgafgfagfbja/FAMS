@@ -13,6 +13,9 @@ import '../../widgets/evidence_image.dart';
 
 const _editableStatuses = ['present', 'late', 'absent', 'excused'];
 
+/// Hep hon muc nay thi cac nut nam tren hang rieng duoi ten sinh vien.
+const _inlineActionsMinWidth = 600.0;
+
 class _RecordsData {
   _RecordsData(this.session, this.roster);
 
@@ -182,56 +185,71 @@ class _RecordTile extends StatelessWidget {
       if (entry.distanceM != null) 'cách ${distanceLabel(entry.distanceM)}',
     ];
     final hasRecord = entry.recordId != null;
-    return ListTile(
-      leading: EvidenceImage(path: entry.evidenceImage, size: 46),
-      title: Text('${entry.fullName} · ${entry.studentCode}'),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 4),
-          StatusChip.attendance(entry.status),
-          if (details.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(details.join(' · '))),
-        ],
-      ),
-      isThreeLine: details.isNotEmpty,
-      trailing: Wrap(
-        spacing: 2,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (entry.latitude != null && entry.longitude != null)
-            IconButton(tooltip: 'Vị trí điểm danh', onPressed: () => openMap(entry.latitude!, entry.longitude!), icon: const Icon(Icons.place_outlined)),
-          if (hasRecord && perms.editAttendance)
-            IconButton(tooltip: 'Lịch sử sửa', onPressed: () => _showAudits(context), icon: const Icon(Icons.history)),
-          if (hasRecord && perms.operateAttendance)
-            IconButton(tooltip: 'Sửa trạng thái', onPressed: () => _editStatus(context), icon: const Icon(Icons.edit_outlined)),
-          if (hasRecord && perms.approveExcuse && entry.status == 'absent')
-            TextButton(
-              onPressed: () async {
-                final ok = await changeRecordStatus(context, sessionId: session.id, recordId: entry.recordId!, newStatus: 'excused', title: 'Duyệt có phép');
-                if (ok) onChanged();
-              },
-              child: const Text('Duyệt có phép'),
+    final actions = <Widget>[
+      if (entry.latitude != null && entry.longitude != null)
+        IconButton(tooltip: 'Vị trí điểm danh', onPressed: () => openMap(entry.latitude!, entry.longitude!), icon: const Icon(Icons.place_outlined)),
+      if (hasRecord && perms.editAttendance)
+        IconButton(tooltip: 'Lịch sử sửa', onPressed: () => _showAudits(context), icon: const Icon(Icons.history)),
+      if (hasRecord && perms.operateAttendance)
+        IconButton(tooltip: 'Sửa trạng thái', onPressed: () => _editStatus(context), icon: const Icon(Icons.edit_outlined)),
+      if (hasRecord && perms.approveExcuse && entry.status == 'absent')
+        TextButton(
+          onPressed: () async {
+            final ok = await changeRecordStatus(context, sessionId: session.id, recordId: entry.recordId!, newStatus: 'excused', title: 'Duyệt có phép');
+            if (ok) onChanged();
+          },
+          child: const Text('Duyệt có phép'),
+        ),
+      if (hasRecord && perms.approveExcuse && entry.status == 'excused')
+        TextButton(
+          onPressed: () async {
+            final ok = await changeRecordStatus(context, sessionId: session.id, recordId: entry.recordId!, newStatus: 'absent', title: 'Hủy duyệt có phép');
+            if (ok) onChanged();
+          },
+          child: const Text('Hủy duyệt'),
+        ),
+      if (!hasRecord && session.isOpen && perms.operateAttendance)
+        OutlinedButton(
+          onPressed: () async {
+            final ok = await runAction(context,
+                () => context.read<ApiClient>().post('/sessions/${session.id}/manual', data: {'student_id': entry.studentId}),
+                success: 'Đã xác nhận tay');
+            if (ok) onChanged();
+          },
+          child: const Text('Xác nhận tay'),
+        ),
+    ];
+    Widget tile({Widget? trailing}) => ListTile(
+          leading: EvidenceImage(path: entry.evidenceImage, size: 46),
+          title: Text('${entry.fullName} · ${entry.studentCode}'),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 4),
+              StatusChip.attendance(entry.status),
+              if (details.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(details.join(' · '))),
+            ],
+          ),
+          isThreeLine: details.isNotEmpty,
+          trailing: trailing,
+        );
+    if (actions.isEmpty) return tile();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= _inlineActionsMinWidth) {
+          return tile(trailing: Row(mainAxisSize: MainAxisSize.min, spacing: 2, children: actions));
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            tile(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+              child: Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, spacing: 2, children: actions),
             ),
-          if (hasRecord && perms.approveExcuse && entry.status == 'excused')
-            TextButton(
-              onPressed: () async {
-                final ok = await changeRecordStatus(context, sessionId: session.id, recordId: entry.recordId!, newStatus: 'absent', title: 'Hủy duyệt có phép');
-                if (ok) onChanged();
-              },
-              child: const Text('Hủy duyệt'),
-            ),
-          if (!hasRecord && session.isOpen && perms.operateAttendance)
-            OutlinedButton(
-              onPressed: () async {
-                final ok = await runAction(context,
-                    () => context.read<ApiClient>().post('/sessions/${session.id}/manual', data: {'student_id': entry.studentId}),
-                    success: 'Đã xác nhận tay');
-                if (ok) onChanged();
-              },
-              child: const Text('Xác nhận tay'),
-            ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }
