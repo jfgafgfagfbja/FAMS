@@ -1,0 +1,71 @@
+# FAMS tren may chu Linux chay 24/7 (vi du AWS EC2), mo ra Internet bang Tailscale Funnel.
+#
+# Giong ban cong khai chay tren may Windows (deploy/tailscale): mot cong 7860 phuc vu ca giao
+# dien web da build san lan API (backend/single_port.py), va cong nay CHI nghe tren 127.0.0.1 -
+# nguoi ngoai chi vao duoc qua Tailscale Funnel, khong can mo cong 80/443, khong can ten mien.
+#
+# Bo cuc thu muc tren may chu (xem HUONG-DAN.md cung thu muc):
+#   /opt/fams/docker-compose.yml   tep nay
+#   /opt/fams/.env                 POSTGRES_PASSWORD, SECRET_KEY, APP_PUBLIC_URL (khong commit)
+#   /opt/fams/email.env            cau hinh gui email phu huynh, tuy chon (khong commit)
+#   /opt/fams/src                  ma nguon (git clone)
+#   /opt/fams/web                  ban web Flutter da build (flutter build web)
+#   /opt/fams/evidence             anh bang chung diem danh
+#   /opt/fams/models               mo hinh chong gia mao 2.7_80x80_MiniFASNetV2.onnx
+#
+# Chay:   cd /opt/fams && docker compose up -d --build
+name: fams
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      POSTGRES_USER: fams
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?thieu POSTGRES_PASSWORD trong .env}
+      POSTGRES_DB: fams_public
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backup:/backup
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fams -d fams_public"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./src/backend
+    restart: unless-stopped
+    # alembic dua CSDL len phien ban moi nhat roi chay ban mot-cong (web + /api).
+    # --forwarded-allow-ips '*': chi an toan vi cong 7860 chi mo tren 127.0.0.1.
+    entrypoint:
+      - sh
+      - -c
+      - alembic upgrade head && exec uvicorn single_port:app --host 0.0.0.0 --port 7860 --proxy-headers --forwarded-allow-ips '*'
+    env_file:
+      - path: ./email.env
+        required: false
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      DATABASE_URL: postgresql://fams:${POSTGRES_PASSWORD}@db:5432/fams_public
+      SECRET_KEY: ${SECRET_KEY:?thieu SECRET_KEY trong .env}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
+      WEB_DIR: /web
+      EVIDENCE_DIR: /data/evidence
+      ANTISPOOF_MODEL_PATH: /models/2.7_80x80_MiniFASNetV2.onnx
+    volumes:
+      - ./web:/web:ro
+      - ./evidence:/data/evidence
+      - ./models:/models:ro
+      # Mo hinh nhan dien (~300 MB) tai ve lan dau; giu lai de khoi tai lai.
+      - insightface:/root/.insightface
+    ports:
+      - "127.0.0.1:7860:7860"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  insightface:
