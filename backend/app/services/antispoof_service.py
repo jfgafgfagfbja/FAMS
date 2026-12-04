@@ -120,7 +120,9 @@ def check_liveness(img: np.ndarray, bbox: np.ndarray) -> tuple[bool, float]:
         return True, 1.0
 
     face = _crop_with_margin(img, bbox, SCALE, INPUT_SIZE)
-    blob = face.astype(np.float32) / 255.0
+    # Giu nguyen thang 0-255: repo goc da bo div(255) (src/data_io/functional.py). Chia 255
+    # thi model nhan ca nguoi that thanh gia mao (thu tren anh that: 0.007 so voi 0.974).
+    blob = face.astype(np.float32)
     blob = np.transpose(blob, (2, 0, 1))[np.newaxis, ...]  # NCHW
 
     input_name = session.get_inputs()[0].name

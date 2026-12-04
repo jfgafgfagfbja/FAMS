@@ -155,3 +155,28 @@ def test_check_liveness_defaults_to_real_when_model_missing(monkeypatch):
 
     assert is_real is True
     assert score == 1.0
+
+
+def test_check_liveness_passes_raw_pixel_scale_to_model(monkeypatch):
+    """Model goc duoc huan luyen tren anh 0-255, chia 255 se bien nguoi that thanh gia mao."""
+    nhan = {}
+
+    class _Input:
+        name = "input"
+
+    class _Session:
+        def get_inputs(self):
+            return [_Input()]
+
+        def run(self, _outputs, feed):
+            nhan["blob"] = feed["input"]
+            return [np.array([[0.0, 5.0, 0.0]])]
+
+    monkeypatch.setattr(antispoof_service, "_load_session", lambda: _Session())
+
+    is_real, _ = antispoof_service.check_liveness(
+        np.full((200, 200, 3), 200, dtype=np.uint8), np.array([50.0, 50.0, 150.0, 150.0]))
+
+    assert nhan["blob"].shape == (1, 3, 80, 80)
+    assert nhan["blob"].max() == 200
+    assert is_real is True
