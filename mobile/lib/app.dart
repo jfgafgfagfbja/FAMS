@@ -8,6 +8,7 @@ import 'core/auth_controller.dart';
 import 'core/theme.dart';
 import 'core/token_storage.dart';
 import 'router.dart';
+import 'widgets/update_notice.dart';
 
 class FamsApp extends StatefulWidget {
   const FamsApp({super.key});
@@ -57,6 +58,7 @@ class _FamsAppState extends State<FamsApp> {
           locale: const Locale('vi'),
           supportedLocales: const [Locale('vi'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (context, child) => UpdateNotice(child: child!),
         ),
       ),
     );
