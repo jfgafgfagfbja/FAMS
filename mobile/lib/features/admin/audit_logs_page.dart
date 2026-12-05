@@ -98,6 +98,24 @@ const _fields = {
   'semester': 'Học kỳ',
   'role': 'Vai trò',
   'is_active': 'Đang hoạt động',
+  // Ho so SV / GV. Ngay sinh, noi sinh, dien thoai, dia chi: nhat ky chi ghi "(đã thay đổi)".
+  'major': 'Ngành',
+  'cohort': 'Khóa',
+  'department': 'Bộ môn',
+  'gender': 'Giới tính',
+  'date_of_birth': 'Ngày sinh',
+  'place_of_birth': 'Nơi sinh',
+  'class_name': 'Lớp học',
+  'enrolled_on': 'Ngày vào trường',
+  'study_status': 'Trạng thái học',
+  'education_level': 'Bậc đào tạo',
+  'training_type': 'Loại hình đào tạo',
+  'phone': 'Điện thoại',
+  'contact_address': 'Địa chỉ liên hệ',
+  'academic_rank': 'Học hàm',
+  'degree': 'Học vị',
+  'position': 'Chức vụ',
+  'office': 'Phòng làm việc',
 };
 
 /// Nhat ky he thong: admin xem toan truong, Lanh dao Khoa chi thay thao tac lien quan Khoa minh.

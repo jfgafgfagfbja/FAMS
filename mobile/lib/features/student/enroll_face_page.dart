@@ -322,7 +322,27 @@ class _EnrollWizardState extends State<_EnrollWizard>
                 const SizedBox(height: 8),
                 const Text('Cán bộ sẽ duyệt sớm. Bạn điểm danh bằng khuôn mặt được sau khi ảnh được duyệt.', textAlign: TextAlign.center),
                 const SizedBox(height: 16),
-                FilledButton(onPressed: widget.onFinished, child: const Text('Xong')),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    // Tuy chon: anh duyet bi xoa sau khi duyet, chi gio moi lay duoc lam anh dai dien.
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final ok = await runAction(
+                          context,
+                          () => context.read<ApiClient>().post('/auth/me/avatar/from-face'),
+                          success: 'Đã dùng ảnh vừa chụp làm ảnh đại diện',
+                        );
+                        if (ok && context.mounted) await context.read<AuthController>().reloadMe();
+                      },
+                      icon: const Icon(Icons.account_circle_outlined),
+                      label: const Text('Dùng ảnh vừa chụp làm ảnh đại diện'),
+                    ),
+                    FilledButton(onPressed: widget.onFinished, child: const Text('Xong')),
+                  ],
+                ),
               ],
             ),
           ),

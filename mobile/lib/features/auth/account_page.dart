@@ -8,6 +8,7 @@ import '../../core/roles.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import '../../widgets/user_avatar.dart';
 
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
@@ -38,6 +39,27 @@ class AccountPage extends StatelessWidget {
           title: 'Thông tin tài khoản',
           child: Column(
             children: [
+              // Anh dai dien: moi vai tro tu doi (SV lay anh dang ky khuon mat o trang Ho so).
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    Stack(
+                      children: [
+                        UserAvatar(name: me.fullName, url: me.avatarUrl, radius: 36),
+                        Positioned(right: -4, bottom: -4, child: AvatarEditButton(hasAvatar: me.avatarUrl != null)),
+                      ],
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        me.avatarUrl == null ? 'Chưa có ảnh đại diện — bấm biểu tượng máy ảnh để tải ảnh lên.' : 'Ảnh đại diện',
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               for (final (label, value) in rows)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),

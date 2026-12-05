@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../core/theme.dart';
 import 'app_shell.dart';
 import 'common.dart';
+import 'user_avatar.dart';
 
 /// Cac khoi dung trang chu theo bo cuc cong sinh vien: the thong tin ca nhan, o so, hang loi
 /// tat, vong tien do. Dung chung cho trang chu cua moi vai tro.
@@ -61,10 +62,12 @@ class ProfileCard extends StatelessWidget {
     this.onDetail,
     this.trailing,
     this.footer,
+    this.avatarUrl,
   });
 
   final String title;
   final String name;
+  final String? avatarUrl;
   final List<(String, String)> fields;
   final VoidCallback? onDetail;
   final Widget? trailing;
@@ -72,8 +75,6 @@ class ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = name.trim().isEmpty ? '?' : name.trim().split(RegExp(r'\s+')).last.characters.first.toUpperCase();
-    final colors = Theme.of(context).colorScheme;
     // Duoi 1100 px the chi rong chung 450 px: chia hai cot thi chu bi xuong dong lien tuc.
     final twoColumns = MediaQuery.sizeOf(context).width >= 1100;
     final half = (fields.length / 2).ceil();
@@ -87,12 +88,7 @@ class ProfileCard extends StatelessWidget {
             width: twoColumns ? 112 : 76,
             child: Column(
               children: [
-                CircleAvatar(
-                  radius: twoColumns ? 46 : 32,
-                  backgroundColor: colors.primaryContainer,
-                  foregroundColor: colors.onPrimaryContainer,
-                  child: Text(initial, style: TextStyle(fontSize: twoColumns ? 34 : 24, fontWeight: FontWeight.w600)),
-                ),
+                UserAvatar(name: name, url: avatarUrl, radius: twoColumns ? 46 : 32),
                 if (onDetail != null) ...[const SizedBox(height: 6), DetailLink(onTap: onDetail!)],
               ],
             ),

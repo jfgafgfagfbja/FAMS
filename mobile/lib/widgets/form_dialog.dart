@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum FieldKind { text, email, password, number, dropdown, time }
+enum FieldKind { text, email, password, number, dropdown, time, date }
 
 class FieldSpec {
   const FieldSpec(
@@ -29,7 +29,7 @@ class FieldSpec {
 }
 
 /// Hop thoai form tao/sua ban ghi. Tra ve map gia tri (kieu: String/int/Object?) hoac null neu huy.
-/// time: chuoi "HH:MM:SS".
+/// time: chuoi "HH:MM:SS". date: chuoi "YYYY-MM-DD" hoac null neu de trong.
 Future<Map<String, dynamic>?> showFormDialog(
   BuildContext context, {
   required String title,
@@ -59,7 +59,10 @@ class _FormDialogState extends State<_FormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final Map<String, TextEditingController> _text = {
     for (final f in widget.fields)
-      if (f.kind != FieldKind.dropdown) f.key: TextEditingController(text: widget.initial[f.key]?.toString() ?? ''),
+      if (f.kind != FieldKind.dropdown)
+        f.key: TextEditingController(
+          text: f.kind == FieldKind.date ? _showDate(widget.initial[f.key]) : widget.initial[f.key]?.toString() ?? '',
+        ),
   };
   late final Map<String, Object?> _dropdown = {
     for (final f in widget.fields)
@@ -86,6 +89,31 @@ class _FormDialogState extends State<_FormDialog> {
     }
   }
 
+  /// "2005-02-21" (hoac DateTime) -> "21/02/2005"; khong doc duoc thi de trong.
+  static String _showDate(Object? value) {
+    final d = value is DateTime ? value : DateTime.tryParse(value?.toString() ?? '');
+    return d == null ? '' : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+  }
+
+  static DateTime? _readDate(String text) {
+    final parts = text.split('/');
+    if (parts.length != 3) return null;
+    final (day, month, year) = (int.tryParse(parts[0]), int.tryParse(parts[1]), int.tryParse(parts[2]));
+    return day == null || month == null || year == null ? null : DateTime(year, month, day);
+  }
+
+  Future<void> _pickDate(FieldSpec field) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _readDate(_text[field.key]!.text) ?? DateTime(now.year - 20),
+      firstDate: DateTime(1900),
+      lastDate: now,
+      helpText: field.label,
+    );
+    if (picked != null) setState(() => _text[field.key]!.text = _showDate(picked));
+  }
+
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     final result = <String, dynamic>{};
@@ -95,6 +123,11 @@ class _FormDialogState extends State<_FormDialog> {
           result[f.key] = _dropdown[f.key];
         case FieldKind.number:
           result[f.key] = int.tryParse(_text[f.key]!.text.trim()) ?? 0;
+        case FieldKind.date:
+          final d = _readDate(_text[f.key]!.text.trim());
+          result[f.key] = d == null
+              ? null
+              : '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
         default:
           result[f.key] = _text[f.key]!.text.trim();
       }
@@ -116,8 +149,12 @@ class _FormDialogState extends State<_FormDialog> {
     }
     return TextFormField(
       controller: _text[f.key],
-      readOnly: f.kind == FieldKind.time,
-      onTap: f.kind == FieldKind.time ? () => _pickTime(f) : null,
+      readOnly: f.kind == FieldKind.time || f.kind == FieldKind.date,
+      onTap: switch (f.kind) {
+        FieldKind.time => () => _pickTime(f),
+        FieldKind.date => () => _pickDate(f),
+        _ => null,
+      },
       obscureText: f.kind == FieldKind.password,
       keyboardType: switch (f.kind) {
         FieldKind.email => TextInputType.emailAddress,
@@ -127,7 +164,17 @@ class _FormDialogState extends State<_FormDialog> {
       decoration: InputDecoration(
         labelText: f.label,
         helperText: f.helper,
-        suffixIcon: f.kind == FieldKind.time ? const Icon(Icons.schedule) : null,
+        suffixIcon: switch (f.kind) {
+          FieldKind.time => const Icon(Icons.schedule),
+          // O ngay khong bat buoc: co nut xoa de bo ngay da chon.
+          FieldKind.date when !f.required && _text[f.key]!.text.isNotEmpty => IconButton(
+              tooltip: 'Xóa ngày',
+              icon: const Icon(Icons.close),
+              onPressed: () => setState(() => _text[f.key]!.clear()),
+            ),
+          FieldKind.date => const Icon(Icons.calendar_month_outlined),
+          _ => null,
+        },
       ),
       validator: (value) {
         final v = (value ?? '').trim();

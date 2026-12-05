@@ -17,6 +17,8 @@ DateTime _date(dynamic v) {
   return DateTime(parts[0], parts[1], parts[2]);
 }
 
+DateTime? _dateo(dynamic v) => v == null ? null : _date(v);
+
 List<T> _list<T>(dynamic v, T Function(Json) fromJson) =>
     (v as List? ?? const []).map((e) => fromJson(e as Json)).toList();
 
@@ -39,6 +41,7 @@ class Me {
         email = _s(j['email']),
         fullName = _s(j['full_name']),
         role = _s(j['role']),
+        avatarUrl = _so(j['avatar_url']),
         studentId = _io(j['student_id']),
         studentCode = _so(j['student_code']),
         major = _so(j['major']),
@@ -46,6 +49,14 @@ class Me {
         consentGiven = j['consent_given'] as bool?,
         consentOutdated = _b(j['consent_outdated']),
         faceStatus = _so(j['face_status']),
+        gender = _so(j['gender']),
+        dateOfBirth = _dateo(j['date_of_birth']),
+        className = _so(j['class_name']),
+        studyStatus = _so(j['study_status']),
+        educationLevel = _so(j['education_level']),
+        trainingType = _so(j['training_type']),
+        academicRank = _so(j['academic_rank']),
+        degree = _so(j['degree']),
         lecturerId = _io(j['lecturer_id']),
         lecturerCode = _so(j['lecturer_code']),
         department = _so(j['department']),
@@ -62,6 +73,9 @@ class Me {
   final String email;
   final String fullName;
   final String role;
+
+  /// URL anh dai dien co chu ky (null: chua co anh).
+  final String? avatarUrl;
   final int? studentId;
   final String? studentCode;
   final String? major;
@@ -71,6 +85,14 @@ class Me {
   /// Da dong y nhung voi phien ban noi dung cu - can doc va xac nhan lai.
   final bool consentOutdated;
   final String? faceStatus;
+  final String? gender;
+  final DateTime? dateOfBirth;
+  final String? className;
+  final String? studyStatus;
+  final String? educationLevel;
+  final String? trainingType;
+  final String? academicRank;
+  final String? degree;
   final int? lecturerId;
   final String? lecturerCode;
   final String? department;
@@ -123,6 +145,75 @@ class Student {
 
   /// Chi co khi lay qua /parents/me/children.
   final List<ClassBrief> classes;
+}
+
+class ParentContact {
+  ParentContact.fromJson(Json j)
+      : fullName = _s(j['full_name']),
+        email = _s(j['email']),
+        phone = _s(j['phone']);
+
+  final String fullName;
+  final String email;
+  final String phone;
+}
+
+/// Ho so day du cua SV: hoc van, lien lac, phu huynh da lien ket (quan he gia dinh).
+class StudentProfile {
+  StudentProfile.fromJson(Json j)
+      : student = Student.fromJson(j),
+        gender = _so(j['gender']),
+        dateOfBirth = _dateo(j['date_of_birth']),
+        placeOfBirth = _s(j['place_of_birth']),
+        className = _s(j['class_name']),
+        enrolledOn = _dateo(j['enrolled_on']),
+        studyStatus = _s(j['study_status']),
+        educationLevel = _s(j['education_level']),
+        trainingType = _s(j['training_type']),
+        phone = _s(j['phone']),
+        contactAddress = _s(j['contact_address']),
+        parents = _list(j['parents'], ParentContact.fromJson),
+        avatarUrl = _so(j['avatar_url']),
+        facePhotoAvailable = _b(j['face_photo_available']);
+
+  final Student student;
+  final String? gender;
+  final DateTime? dateOfBirth;
+  final String placeOfBirth;
+  final String className;
+  final DateTime? enrolledOn;
+  final String studyStatus;
+  final String educationLevel;
+  final String trainingType;
+  final String phone;
+  final String contactAddress;
+  final List<ParentContact> parents;
+  final String? avatarUrl;
+
+  /// Con anh dang ky khuon mat cho duyet de SV lay lam anh dai dien (chi khi SV tu xem).
+  final bool facePhotoAvailable;
+}
+
+/// Ho so cong tac cua GV.
+class LecturerProfile {
+  LecturerProfile.fromJson(Json j)
+      : lecturer = Lecturer.fromJson(j),
+        gender = _so(j['gender']),
+        academicRank = _s(j['academic_rank']),
+        degree = _s(j['degree']),
+        position = _s(j['position']),
+        phone = _s(j['phone']),
+        office = _s(j['office']),
+        avatarUrl = _so(j['avatar_url']);
+
+  final Lecturer lecturer;
+  final String? gender;
+  final String academicRank;
+  final String degree;
+  final String position;
+  final String phone;
+  final String office;
+  final String? avatarUrl;
 }
 
 class Lecturer {

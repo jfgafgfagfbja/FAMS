@@ -1,6 +1,9 @@
+import re
 from datetime import date, time
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import (AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator,
+                      model_validator)
 
 from app.core.media import SignedMediaUrl
 from app.core.timeutil import LocalDateTime
@@ -149,11 +152,58 @@ class StudentCreate(BaseModel):
     faculty_id: int | None = None
 
 
+# ---- Ho so ca nhan (SV: hoc van + lien lac; GV: cong tac + lien lac) ----
+Gender = Literal["male", "female", "other"]
+StudyStatus = Literal["studying", "reserved", "suspended", "graduated", "dropped"]
+AcademicRank = Literal["", "GS", "PGS"]
+Degree = Literal["", "CN", "KS", "ThS", "TS", "TSKH"]
+
+_PHONE_CHARS = re.compile(r"^[0-9+\-. ]*$")
+
+
+def _phone(value: str | None) -> str | None:
+    if value is None:
+        return None
+    value = value.strip()
+    digits = sum(c.isdigit() for c in value)
+    if value and (not _PHONE_CHARS.match(value) or not 8 <= digits <= 15):
+        raise ValueError("So dien thoai khong hop le (8-15 chu so)")
+    return value
+
+
+def _past_date(value: date | None) -> date | None:
+    if value is not None and (value > date.today() or value.year < 1900):
+        raise ValueError("Ngay khong hop le (khong o tuong lai, khong truoc 1900)")
+    return value
+
+
+Phone = Annotated[str | None, Field(max_length=20), AfterValidator(_phone)]
+PastDate = Annotated[date | None, AfterValidator(_past_date)]
+
+
 class StudentUpdate(BaseModel):
     full_name: str | None = None
     major: str | None = None
     cohort: int | None = None
     faculty_id: int | None = None
+    # Ho so - chi can bo (admin/P.CTSV) sua qua PATCH /students/{id}.
+    gender: Gender | None = None
+    date_of_birth: PastDate = None
+    place_of_birth: str | None = Field(None, max_length=255)
+    class_name: str | None = Field(None, max_length=30)
+    enrolled_on: PastDate = None
+    study_status: StudyStatus | None = None
+    education_level: str | None = Field(None, max_length=30)
+    training_type: str | None = Field(None, max_length=50)
+    phone: Phone = None
+    contact_address: str | None = Field(None, max_length=255)
+
+
+class StudentContactUpdate(BaseModel):
+    """SV tu sua phan lien lac cua minh; gui kem truong khac la loi (khong lang le bo qua)."""
+    model_config = ConfigDict(extra="forbid")
+    phone: Phone = None
+    contact_address: str | None = Field(None, max_length=255)
 
 
 class StudentOut(BaseModel):
@@ -172,6 +222,35 @@ class StudentOut(BaseModel):
     faculty_id: int | None = None
     faculty_name: str | None = None
     email: str | None = None
+
+
+class AvatarOut(BaseModel):
+    avatar_url: SignedMediaUrl = None
+
+
+class ParentContactOut(BaseModel):
+    full_name: str
+    email: str
+    phone: str = ""
+
+
+class StudentProfileOut(StudentOut):
+    """Ho so day du - chi SV do va can bo phong ban/Khoa xem; GV chi thay StudentOut."""
+    gender: str | None = None
+    date_of_birth: date | None = None
+    place_of_birth: str = ""
+    class_name: str = ""
+    enrolled_on: date | None = None
+    study_status: str = "studying"
+    education_level: str = ""
+    training_type: str = ""
+    phone: str = ""
+    contact_address: str = ""
+    # Quan he gia dinh = cac tai khoan phu huynh da lien ket.
+    parents: list[ParentContactOut] = []
+    avatar_url: SignedMediaUrl = None
+    # Chi co nghia khi chinh SV xem: con anh dang ky khuon mat cho duyet de lay lam anh dai dien.
+    face_photo_available: bool = False
 
 
 # ---- Class ----
@@ -399,6 +478,20 @@ class LecturerUpdate(BaseModel):
     full_name: str | None = None
     department: str | None = None
     faculty_id: int | None = None
+    # Ho so cong tac - chi can bo (admin/P.Dao tao) sua.
+    gender: Gender | None = None
+    academic_rank: AcademicRank | None = None
+    degree: Degree | None = None
+    position: str | None = Field(None, max_length=100)
+    phone: Phone = None
+    office: str | None = Field(None, max_length=100)
+
+
+class LecturerContactUpdate(BaseModel):
+    """GV tu sua phan lien lac cua minh."""
+    model_config = ConfigDict(extra="forbid")
+    phone: Phone = None
+    office: str | None = Field(None, max_length=100)
 
 
 class LecturerOut(BaseModel):
@@ -409,6 +502,16 @@ class LecturerOut(BaseModel):
     email: str | None = None
     faculty_id: int | None = None
     faculty_name: str | None = None
+
+
+class LecturerProfileOut(LecturerOut):
+    avatar_url: SignedMediaUrl = None
+    gender: str | None = None
+    academic_rank: str = ""
+    degree: str = ""
+    position: str = ""
+    phone: str = ""
+    office: str = ""
 
 
 # ---- Attendance ----
@@ -671,6 +774,7 @@ class MeOut(BaseModel):
     email: str
     full_name: str
     role: str
+    avatar_url: SignedMediaUrl = None
     student_id: int | None = None
     student_code: str | None = None
     major: str | None = None
@@ -679,6 +783,15 @@ class MeOut(BaseModel):
     # Da dong y nhung voi noi dung phien ban cu -> app nhac doc va xac nhan lai.
     consent_outdated: bool | None = None
     face_status: str | None = None
+    # Vai dong ho so cho the thong tin o trang chu (nhu the "Thông tin sinh viên" cua cong truong).
+    gender: str | None = None
+    date_of_birth: date | None = None
+    class_name: str | None = None
+    study_status: str | None = None
+    education_level: str | None = None
+    training_type: str | None = None
+    academic_rank: str | None = None
+    degree: str | None = None
     lecturer_id: int | None = None
     lecturer_code: str | None = None
     department: str | None = None

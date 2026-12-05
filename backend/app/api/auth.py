@@ -3,7 +3,7 @@ import secrets
 import time
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.security import OAuth2PasswordRequestForm
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -20,7 +20,7 @@ from app.core.security import (create_access_token, create_refresh_token, get_cu
 from app.db import models
 from app.db.database import get_db
 from app.db.models import ROLE_LECTURER, ROLE_STUDENT, STAFF_ROLES
-from app.services import audit, email_service
+from app.services import audit, avatar_service, email_service
 
 logger = logging.getLogger(__name__)
 
@@ -250,7 +250,8 @@ def get_me(
 ):
     """Thong tin tai khoan dang dang nhap, kem ho so: SV (lop da ghi danh), GV (lop dang
     day), can bo phong ban (don vi) - frontend dung de dieu huong va hien the ca nhan."""
-    data = {"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role}
+    data = {"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role,
+            "avatar_url": user.avatar or None}
 
     if user.role == ROLE_STUDENT:
         student = db.query(models.Student).filter_by(user_id=user.id).first()
@@ -263,6 +264,9 @@ def get_me(
                 face_status=face_status_of(student),
                 faculty_id=student.faculty_id,
                 faculty_name=student.faculty.name if student.faculty else None,
+                gender=student.gender, date_of_birth=student.date_of_birth,
+                class_name=student.class_name, study_status=student.study_status,
+                education_level=student.education_level, training_type=student.training_type,
                 classes=[
                     schemas.MeClassBrief(
                         id=e.clazz.id, class_code=e.clazz.class_code,
@@ -279,6 +283,7 @@ def get_me(
                 lecturer_id=lecturer.id, lecturer_code=lecturer.lecturer_code,
                 department=lecturer.department, faculty_id=lecturer.faculty_id,
                 faculty_name=lecturer.faculty.name if lecturer.faculty else None,
+                gender=lecturer.gender, academic_rank=lecturer.academic_rank, degree=lecturer.degree,
                 classes=[
                     schemas.MeClassBrief(
                         id=c.id, class_code=c.class_code,
@@ -296,3 +301,52 @@ def get_me(
             )
 
     return schemas.MeOut(**data)
+
+
+# ------------------------------------------------------------------ anh dai dien
+
+@router.post("/me/avatar", response_model=schemas.AvatarOut)
+async def upload_avatar(
+    image: UploadFile = File(..., description="Anh JPEG/PNG/WebP, toi da 5 MB"),
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """Moi nguoi dung tu dat anh dai dien cua minh (cat vuong, toi da 512px, bo EXIF)."""
+    data = await image.read(avatar_service.MAX_UPLOAD_BYTES + 1)
+    if len(data) > avatar_service.MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Anh qua lon (toi da 5 MB)")
+    try:
+        avatar_service.save_avatar(user, data)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    db.commit()
+    return schemas.AvatarOut(avatar_url=user.avatar)
+
+
+@router.post("/me/avatar/from-face", response_model=schemas.AvatarOut)
+def avatar_from_face(
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """SV tu chon lay anh dang ky khuon mat (con cho duyet) lam anh dai dien - ban sao rieng."""
+    if user.role != ROLE_STUDENT:
+        raise HTTPException(403, "Chi sinh vien moi co anh dang ky khuon mat")
+    student = db.query(models.Student).filter_by(user_id=user.id).first()
+    if not student:
+        raise HTTPException(404, "Khong tim thay ho so sinh vien")
+    try:
+        avatar_service.avatar_from_face(db, user, student)
+    except LookupError as e:
+        raise HTTPException(409, str(e))
+    db.commit()
+    return schemas.AvatarOut(avatar_url=user.avatar)
+
+
+@router.delete("/me/avatar", response_model=schemas.AvatarOut)
+def delete_avatar(
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    avatar_service.remove_avatar(user)
+    db.commit()
+    return schemas.AvatarOut(avatar_url=None)

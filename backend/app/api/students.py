@@ -4,8 +4,8 @@ from sqlalchemy.orm import Session
 
 from app import schemas
 from app.api.auth import reset_password_by_manager
-from app.api.serializers import (delete_user_auth_rows, ensure_email_available,
-                                 student_out)
+from app.api.serializers import (apply_profile_update, delete_user_auth_rows,
+                                 ensure_email_available, student_out, student_profile_out)
 from app.core.authz import (STUDENT_MANAGERS, ensure_student_view, filter_students,
                             validate_faculty_id)
 from app.core import consent as consent_policy
@@ -101,6 +101,38 @@ def get_my_student_record(
     if not student:
         raise HTTPException(404, "Khong tim thay ho so sinh vien")
     return student_out(student)
+
+
+def _my_student(db: Session, user: models.User) -> models.Student:
+    if user.role != ROLE_STUDENT:
+        raise HTTPException(403, "Chi sinh vien moi co ho so nay")
+    student = db.query(models.Student).filter_by(user_id=user.id).first()
+    if not student:
+        raise HTTPException(404, "Khong tim thay ho so sinh vien")
+    return student
+
+
+@router.get("/me/profile", response_model=schemas.StudentProfileOut)
+def get_my_profile(
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """Trang "Thông tin sinh viên": hoc van, lien lac, phu huynh da lien ket."""
+    return student_profile_out(db, _my_student(db, user), own=True)
+
+
+@router.patch("/me/contact", response_model=schemas.StudentProfileOut)
+def update_my_contact(
+    body: schemas.StudentContactUpdate,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """SV chi tu sua dien thoai + dia chi lien he; phan con lai do P.CTSV nhap."""
+    student = _my_student(db, user)
+    apply_profile_update(student, body.model_dump(exclude_unset=True))
+    db.commit()
+    db.refresh(student)
+    return student_profile_out(db, student, own=True)
 
 
 def compute_student_attendance(
@@ -202,6 +234,17 @@ def get_student(
     return student_out(ensure_student_view(user, student_id, db))
 
 
+@router.get("/{student_id}/profile", response_model=schemas.StudentProfileOut)
+def get_student_profile(
+    student_id: int,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(require_roles(*ATTENDANCE_DETAIL_VIEWERS)),
+):
+    """Ho so day du cho phong ban/Khoa. GV khong co quyen nay (chi can StudentOut de diem
+    danh) - thu it nhat, chia se it nhat du lieu ca nhan."""
+    return student_profile_out(db, ensure_student_view(user, student_id, db))
+
+
 @router.get("/{student_id}/attendance", response_model=list[schemas.MyClassAttendanceOut])
 def get_student_attendance(
     student_id: int,
@@ -227,8 +270,7 @@ def update_student(
         validate_faculty_id(db, data["faculty_id"])
     if "full_name" in data:
         student.user.full_name = data.pop("full_name")
-    for field, value in data.items():
-        setattr(student, field, value)
+    apply_profile_update(student, data)
     db.commit()
     db.refresh(student)
     return student_out(student)

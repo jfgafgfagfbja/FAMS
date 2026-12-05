@@ -90,6 +90,59 @@ String unitTypeLabel(String type) => switch (type) {
 
 const unitTypes = ['faculty', 'training', 'student_affairs', 'board'];
 
+// ---- Ho so ca nhan (khop voi Literal trong backend/app/schemas.py) ----
+
+const genderOptions = <(Object?, String)>[(null, '—'), ('male', 'Nam'), ('female', 'Nữ'), ('other', 'Khác')];
+
+String genderLabel(String? gender) => switch (gender) {
+      'male' => 'Nam',
+      'female' => 'Nữ',
+      'other' => 'Khác',
+      _ => '',
+    };
+
+const studyStatusOptions = <(Object?, String)>[
+  ('studying', 'Đang học'),
+  ('reserved', 'Bảo lưu'),
+  ('suspended', 'Tạm ngừng học'),
+  ('graduated', 'Đã tốt nghiệp'),
+  ('dropped', 'Thôi học'),
+];
+
+String studyStatusLabel(String? status) =>
+    studyStatusOptions.where((o) => o.$1 == status).map((o) => o.$2).firstOrNull ?? (status ?? '');
+
+const educationLevelOptions = <(Object?, String)>[(null, '—'), ('Đại học', 'Đại học'), ('Thạc sĩ', 'Thạc sĩ'), ('Tiến sĩ', 'Tiến sĩ')];
+const trainingTypeOptions = <(Object?, String)>[
+  (null, '—'),
+  ('Chính quy', 'Chính quy'),
+  ('Vừa làm vừa học', 'Vừa làm vừa học'),
+  ('Liên thông', 'Liên thông'),
+  ('Văn bằng 2', 'Văn bằng 2'),
+];
+
+const academicRankOptions = <(Object?, String)>[('', '—'), ('GS', 'Giáo sư (GS)'), ('PGS', 'Phó giáo sư (PGS)')];
+const degreeOptions = <(Object?, String)>[
+  ('', '—'),
+  ('CN', 'Cử nhân (CN)'),
+  ('KS', 'Kỹ sư (KS)'),
+  ('ThS', 'Thạc sĩ (ThS)'),
+  ('TS', 'Tiến sĩ (TS)'),
+  ('TSKH', 'Tiến sĩ khoa học (TSKH)'),
+];
+
+String academicRankLabel(String? rank) => switch (rank) {
+      'GS' => 'Giáo sư',
+      'PGS' => 'Phó giáo sư',
+      _ => '',
+    };
+
+String degreeLabel(String? degree) => degreeOptions.where((o) => o.$1 == degree && degree != '').map((o) => o.$2).firstOrNull ?? '';
+
+/// Danh xung viet tat truoc ten GV, kieu "PGS.TS" (rong neu chua nhap).
+String academicTitle(String? rank, String? degree) =>
+    [if (rank != null && rank.isNotEmpty) rank, if (degree != null && degree.isNotEmpty) degree].join('.');
+
 /// Ten phong de hien thi. Phong lay tu danh muc thuong da co san chu "Phong" trong
 /// ten (VD "Phòng 101 — Nhà E2") nen khong them tien to lan nua; lich cu chi luu ma
 /// phong dang chu ("401") thi them vao cho de doc.

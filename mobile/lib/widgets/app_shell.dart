@@ -9,6 +9,7 @@ import '../core/theme.dart';
 import '../features/auth/account_page.dart';
 import 'common.dart';
 import 'notification_bell.dart';
+import 'user_avatar.dart';
 
 /// Tu be rong nay tro len dung bo cuc may tinh: thanh tren cung + menu truot o mep trai.
 const kShellWide = 900.0;
@@ -43,6 +44,12 @@ class NavGroup {
 const _account = NavItem('/account', 'Tài khoản', Icons.person_outline);
 const _personal = NavGroup('Cá nhân', [_account], icon: Icons.account_circle_outlined);
 
+/// Ho so ca nhan (trang "Thông tin sinh viên" cua cong truong) - SV va GV.
+const _profile = NavItem('/profile', 'Hồ sơ', Icons.badge_outlined);
+
+/// Trang khong nam trong menu cua vai tro (vd Tai khoan cua SV: mo tu menu anh dai dien).
+const _titles = {'/account': 'Tài khoản', '/profile': 'Hồ sơ'};
+
 const _students = NavItem('/students', 'Sinh viên', Icons.school_outlined);
 const _studentsExcuse = NavItem('/students', 'Sinh viên & duyệt phép', Icons.school_outlined);
 const _lecturers = NavItem('/lecturers', 'Giảng viên', Icons.co_present_outlined);
@@ -66,9 +73,11 @@ List<NavGroup> navGroupsFor(String role) {
           NavItem('/schedule', 'Lịch học', Icons.calendar_month_outlined),
           NavItem('/my-attendance', 'Chuyên cần', Icons.fact_check_outlined),
         ], icon: Icons.menu_book_outlined),
+        // Toi da 5 muc de dien thoai giu thanh duoi: Tai khoan cua SV mo tu menu anh dai dien
+        // va tu trang Ho so, khong chiem cho tren thanh.
         NavGroup('Cá nhân', [
+          _profile,
           NavItem('/face', 'Khuôn mặt', Icons.face_retouching_natural_outlined),
-          _account,
         ], icon: Icons.account_circle_outlined),
       ];
     case Roles.parent:
@@ -85,7 +94,7 @@ List<NavGroup> navGroupsFor(String role) {
           NavItem('/classes', 'Lớp của tôi', Icons.class_outlined),
         ], icon: Icons.cast_for_education_outlined),
         NavGroup('Điểm danh', [_sessions, _reports], icon: Icons.how_to_reg_outlined),
-        _personal,
+        NavGroup('Cá nhân', [_profile, _account], icon: Icons.account_circle_outlined),
       ];
     case Roles.admin:
       return const [
@@ -215,7 +224,7 @@ class _AppShellState extends State<AppShell> {
     final items = navItemsFor(auth.role);
     final selected = _selectedIndex(items, widget.location);
     final isTopLevel = items.any((item) => item.path == widget.location);
-    final title = selected >= 0 ? items[selected].label : 'FAMS';
+    final title = selected >= 0 ? items[selected].label : _titles[widget.location] ?? 'FAMS';
     final wide = MediaQuery.sizeOf(context).width >= kShellWide;
 
     if (wide && widget.location != '/') {
@@ -761,14 +770,14 @@ class _AccountMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final me = auth.me;
-    final initials = (me?.fullName.trim().isNotEmpty ?? false)
-        ? me!.fullName.trim().split(RegExp(r'\s+')).last.characters.first.toUpperCase()
-        : '?';
     final colors = Theme.of(context).colorScheme;
+    final hasProfile = auth.role == Roles.student || auth.role == Roles.lecturer;
     return PopupMenuButton<String>(
       tooltip: 'Tài khoản',
       onSelected: (value) async {
-        if (value == 'account') {
+        if (value == 'profile') {
+          context.go('/profile');
+        } else if (value == 'account') {
           context.go('/account');
         } else if (value == 'password') {
           await showDialog<void>(context: context, builder: (_) => const ChangePasswordDialog());
@@ -789,18 +798,18 @@ class _AccountMenu extends StatelessWidget {
           ),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(value: 'account', child: ListTile(leading: Icon(Icons.person_outline), title: Text('Thông tin cá nhân'))),
+        if (hasProfile) ...[
+          const PopupMenuItem(value: 'profile', child: ListTile(leading: Icon(Icons.badge_outlined), title: Text('Hồ sơ cá nhân'))),
+          const PopupMenuItem(value: 'account', child: ListTile(leading: Icon(Icons.settings_outlined), title: Text('Tài khoản & giao diện'))),
+        ] else
+          const PopupMenuItem(value: 'account', child: ListTile(leading: Icon(Icons.person_outline), title: Text('Thông tin cá nhân'))),
         const PopupMenuItem(value: 'password', child: ListTile(leading: Icon(Icons.lock_reset), title: Text('Đổi mật khẩu'))),
         const PopupMenuItem(value: 'logout', child: ListTile(leading: Icon(Icons.logout), title: Text('Đăng xuất'))),
       ],
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
-            radius: 17,
-            backgroundColor: colors.primaryContainer,
-            child: Text(initials, style: TextStyle(color: colors.onPrimaryContainer)),
-          ),
+          UserAvatar(name: me?.fullName ?? '', url: me?.avatarUrl, radius: 17),
           if (showName) ...[
             const SizedBox(width: 8),
             ConstrainedBox(

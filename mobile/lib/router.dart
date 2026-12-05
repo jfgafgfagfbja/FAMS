@@ -7,6 +7,7 @@ import 'features/admin/audit_logs_page.dart';
 import 'features/admin/class_detail_page.dart';
 import 'features/admin/classes_page.dart';
 import 'features/admin/face_review_page.dart';
+import 'features/admin/lecturer_detail_page.dart';
 import 'features/admin/lecturers_page.dart';
 import 'features/admin/locations_page.dart';
 import 'features/admin/rooms_page.dart';
@@ -31,6 +32,7 @@ import 'features/office/overview_page.dart';
 import 'features/parent/child_attendance_page.dart';
 import 'features/parent/children_page.dart';
 import 'features/parent/notifications_page.dart';
+import 'features/profile/profile_page.dart';
 import 'features/schedule/week_schedule_page.dart';
 import 'features/student/enroll_face_page.dart';
 import 'features/student/enroll_for_student_page.dart';
@@ -43,6 +45,7 @@ const _publicPaths = {'/login', '/forgot-password', '/reset-password'};
 /// Vai tro duoc vao tung nhanh duong dan (khop theo tien to). Khop voi nav o app_shell.
 const _routeRoles = <String, List<String>>{
   '/my-attendance': [Roles.student],
+  '/profile': [Roles.student, Roles.lecturer],
   '/face': [Roles.student],
   '/self-checkin': [Roles.student],
   '/children': [Roles.parent],
@@ -121,6 +124,7 @@ GoRouter buildRouter(AuthController auth) {
         routes: [
           GoRoute(path: '/', builder: (context, state) => const HomePage()),
           GoRoute(path: '/account', builder: (context, state) => const AccountPage()),
+          GoRoute(path: '/profile', builder: (context, state) => const ProfilePage()),
           GoRoute(path: '/schedule', builder: (context, state) => const WeekSchedulePage()),
           // Sinh vien
           GoRoute(path: '/my-attendance', builder: (context, state) => const MyAttendancePage()),
@@ -175,6 +179,10 @@ GoRouter buildRouter(AuthController auth) {
             builder: (context, state) => EnrollForStudentPage(studentId: _id(state, 'studentId')),
           ),
           GoRoute(path: '/lecturers', builder: (context, state) => const LecturersPage()),
+          GoRoute(
+            path: '/lecturers/:lecturerId',
+            builder: (context, state) => LecturerDetailPage(lecturerId: int.parse(state.pathParameters['lecturerId']!)),
+          ),
           GoRoute(path: '/class-schedules', builder: (context, state) => const SchedulesPage()),
           GoRoute(path: '/face-review', builder: (context, state) => const FaceReviewPage()),
           GoRoute(path: '/parents', builder: (context, state) => const ParentsPage()),

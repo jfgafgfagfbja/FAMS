@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.db import models
 from app.db.database import SessionLocal
+from app.services.avatar_service import AVATAR_DIR
 
 CLEANUP_INTERVAL_SECONDS = 24 * 3600
 
@@ -20,7 +21,11 @@ def cleanup_expired_evidence(db: Session) -> int:
     cutoff = time.time() - settings.EVIDENCE_RETENTION_DAYS * 86400
     deleted = 0
 
-    for root, _dirs, files in os.walk(settings.EVIDENCE_DIR):
+    for root, dirs, files in os.walk(settings.EVIDENCE_DIR):
+        # Anh dai dien nam chung thu muc nhung khong phai anh bang chung: giu cho toi khi nguoi
+        # dung tu thay/xoa hoac tai khoan bi xoa.
+        if os.path.samefile(root, settings.EVIDENCE_DIR):
+            dirs[:] = [d for d in dirs if d != AVATAR_DIR]
         for filename in files:
             path = os.path.join(root, filename)
             if os.path.getmtime(path) >= cutoff:

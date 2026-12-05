@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 from app import schemas
 from app.api.auth import reset_password_by_manager
 from app.api.schedules import open_from_time
-from app.api.serializers import (delete_user_auth_rows, ensure_email_available,
-                                 ensure_no_audit_history, lecturer_out)
+from app.api.serializers import (apply_profile_update, delete_user_auth_rows,
+                                 ensure_email_available, ensure_no_audit_history, lecturer_out,
+                                 lecturer_profile_out)
 from app.core.authz import ACADEMIC_MANAGERS, filter_lecturers, validate_faculty_id
 from app.core.security import get_current_user, hash_password, require_roles
 from app.db import models
@@ -79,6 +80,53 @@ def list_lecturers(
     return [lecturer_out(l) for l in query.all()]
 
 
+def _my_lecturer(db: Session, user: models.User) -> models.Lecturer:
+    if user.role != ROLE_LECTURER:
+        raise HTTPException(403, "Chi giang vien moi co ho so nay")
+    lecturer = db.query(models.Lecturer).filter_by(user_id=user.id).first()
+    if not lecturer:
+        raise HTTPException(404, "Khong tim thay ho so giang vien")
+    return lecturer
+
+
+# Khai bao truoc "/{lecturer_id}": "/me" khop mau do truoc thi bao loi 422 (khong phai so).
+@router.get("/me", response_model=schemas.LecturerProfileOut)
+def get_my_profile(
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """Trang "Thông tin giảng viên": cong tac + lien lac."""
+    return lecturer_profile_out(_my_lecturer(db, user))
+
+
+@router.patch("/me/contact", response_model=schemas.LecturerProfileOut)
+def update_my_contact(
+    body: schemas.LecturerContactUpdate,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """GV chi tu sua dien thoai + phong lam viec; hoc ham, hoc vi... do P.Dao tao nhap."""
+    lecturer = _my_lecturer(db, user)
+    apply_profile_update(lecturer, body.model_dump(exclude_unset=True))
+    db.commit()
+    db.refresh(lecturer)
+    return lecturer_profile_out(lecturer)
+
+
+@router.get("/{lecturer_id}", response_model=schemas.LecturerProfileOut)
+def get_lecturer(
+    lecturer_id: int,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(require_roles(*LECTURER_LIST_VIEWERS)),
+):
+    """Ho so 1 GV - cung pham vi voi danh sach (can bo Khoa chi xem GV Khoa minh)."""
+    lecturer = (filter_lecturers(db.query(models.Lecturer), user, db)
+                .filter(models.Lecturer.id == lecturer_id).first())
+    if not lecturer:
+        raise HTTPException(404, "Giang vien khong ton tai")
+    return lecturer_profile_out(lecturer)
+
+
 @router.patch("/{lecturer_id}", response_model=schemas.LecturerOut)
 def update_lecturer(
     lecturer_id: int,
@@ -92,8 +140,7 @@ def update_lecturer(
         validate_faculty_id(db, data["faculty_id"])
     if "full_name" in data:
         lecturer.user.full_name = data.pop("full_name")
-    for field, value in data.items():
-        setattr(lecturer, field, value)
+    apply_profile_update(lecturer, data)
     db.commit()
     db.refresh(lecturer)
     return lecturer_out(lecturer)

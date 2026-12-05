@@ -22,6 +22,51 @@ class FakeApi extends ApiClient {
   /// Cac lan goi POST da nhan: (duong dan, noi dung).
   final posts = <(String, Object?)>[];
 
+  /// Cac lan goi PATCH da nhan: (duong dan, noi dung).
+  final patches = <(String, Object?)>[];
+
+  /// Cac duong dan da goi DELETE.
+  final deletes = <String>[];
+
+  /// Ho so tra ve cho /students/me/profile va /lecturers/me (du lieu gia, khong phai nguoi that).
+  Json studentProfile = {
+    'id': 7,
+    'student_code': 'SV0001',
+    'full_name': 'Nguyễn Văn Thử',
+    'major': 'Công nghệ thông tin',
+    'cohort': 23,
+    'faculty_name': 'Khoa Công nghệ thông tin',
+    'email': 'nguoi.dung@fams.edu.vn',
+    'gender': 'male',
+    'date_of_birth': '2005-01-15',
+    'place_of_birth': 'Đà Nẵng',
+    'class_name': '23CT1',
+    'enrolled_on': '2023-09-05',
+    'study_status': 'studying',
+    'education_level': 'Đại học',
+    'training_type': 'Chính quy',
+    'phone': '0900000001',
+    'contact_address': '',
+    'parents': [
+      {'full_name': 'Nguyễn Văn Phụ', 'email': 'phu.huynh@fams.edu.vn', 'phone': '0900000002'},
+    ],
+  };
+
+  Json lecturerProfile = {
+    'id': 3,
+    'lecturer_code': 'GV0001',
+    'full_name': 'Nguyễn Văn Thử',
+    'department': 'Bộ môn Hệ thống thông tin',
+    'email': 'nguoi.dung@fams.edu.vn',
+    'faculty_name': 'Khoa Công nghệ thông tin',
+    'gender': 'female',
+    'academic_rank': 'PGS',
+    'degree': 'TS',
+    'position': 'Trưởng bộ môn',
+    'phone': '0236000003',
+    'office': '',
+  };
+
   Json get me => {
         'id': 1,
         'email': 'nguoi.dung@fams.edu.vn',
@@ -137,6 +182,8 @@ class FakeApi extends ApiClient {
           },
         ],
       '/notifications/unread-count' => {'count': 3},
+      '/students/me/profile' => studentProfile,
+      '/lecturers/me' => lecturerProfile,
       _ => <dynamic>[],
     };
   }
@@ -150,6 +197,18 @@ class FakeApi extends ApiClient {
   @override
   Future<dynamic> post(String path, {Object? data}) async {
     posts.add((path, data));
+    return {'ok': true};
+  }
+
+  @override
+  Future<dynamic> patch(String path, {Object? data}) async {
+    patches.add((path, data));
+    return {'ok': true};
+  }
+
+  @override
+  Future<dynamic> delete(String path) async {
+    deletes.add(path);
     return {'ok': true};
   }
 }

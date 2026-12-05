@@ -49,6 +49,9 @@ class User(Base):
     # Tang len moi lan dat lai mat khau; access token mang claim "tv" - lech version la
     # token cu, bi tu choi ngay (khong phu thuoc do phan giai giay cua "iat").
     token_version: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Anh dai dien "/evidence/avatars/<user_id>/<file>.jpg" (tra ve qua URL co chu ky). Nguoi dung tu
+    # tai len, hoac SV tu chon lay tu anh dang ky khuon mat con cho duyet (ban sao rieng).
+    avatar: Mapped[str] = mapped_column(String(500), default="", server_default="")
 
     student: Mapped["Student | None"] = relationship(back_populates="user")
     lecturer: Mapped["Lecturer | None"] = relationship(back_populates="user")
@@ -94,6 +97,21 @@ class Student(Base):
     consent_method: Mapped[str | None] = mapped_column(String(10), nullable=True)
     consent_recorded_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
+    # Ho so (trang "Thông tin sinh viên" cua cong truong) - chi nhom hoc van + lien lac, KHONG
+    # luu CCCD, dan toc, ton giao, Doan/Dang: he thong diem danh khong can, ma la du lieu nhay
+    # cam (ND 13/2023). Can bo (admin/P.CTSV) nhap; SV tu sua phone + contact_address.
+    gender: Mapped[str | None] = mapped_column(String(10), nullable=True)  # male | female | other
+    date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)
+    place_of_birth: Mapped[str] = mapped_column(String(255), default="", server_default="")
+    class_name: Mapped[str] = mapped_column(String(30), default="", server_default="")  # lop sinh hoat
+    enrolled_on: Mapped[date | None] = mapped_column(Date, nullable=True)  # ngay vao truong
+    # studying | reserved | suspended | graduated | dropped
+    study_status: Mapped[str] = mapped_column(String(20), default="studying", server_default="studying")
+    education_level: Mapped[str] = mapped_column(String(30), default="", server_default="")
+    training_type: Mapped[str] = mapped_column(String(50), default="", server_default="")
+    phone: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    contact_address: Mapped[str] = mapped_column(String(255), default="", server_default="")
+
     user: Mapped[User] = relationship(back_populates="student")
     faculty: Mapped[Unit | None] = relationship()
     embeddings: Mapped[list["FaceEmbedding"]] = relationship(back_populates="student")
@@ -107,6 +125,14 @@ class Lecturer(Base):
     lecturer_code: Mapped[str] = mapped_column(String(20), unique=True)
     department: Mapped[str] = mapped_column(String(100), default="")
     faculty_id: Mapped[int | None] = mapped_column(ForeignKey("units.id"), nullable=True)
+
+    # Ho so cong tac. Can bo (admin/P.Dao tao) nhap; GV tu sua phone + office.
+    gender: Mapped[str | None] = mapped_column(String(10), nullable=True)  # male | female | other
+    academic_rank: Mapped[str] = mapped_column(String(10), default="", server_default="")  # "" | GS | PGS
+    degree: Mapped[str] = mapped_column(String(10), default="", server_default="")  # CN | KS | ThS | TS | TSKH
+    position: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    phone: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    office: Mapped[str] = mapped_column(String(100), default="", server_default="")
 
     user: Mapped[User] = relationship(back_populates="lecturer")
     faculty: Mapped[Unit | None] = relationship()

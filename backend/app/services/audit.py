@@ -47,7 +47,10 @@ _TRACKED: dict[type, str] = {
 _SKIP_CREATE = {models.AttendanceRecord}
 
 # Cot nhay cam: chi ghi la co thay doi, khong bao gio ghi gia tri.
-_SENSITIVE = {"password_hash", "embedding", "otp_hash", "token_hash"}
+_SENSITIVE = {"password_hash", "embedding", "otp_hash", "token_hash",
+              # Du lieu ca nhan trong ho so (SV, GV, phu huynh): nhat ky chi can biet la da sua,
+              # chep gia tri sang day la nhan doi noi luu du lieu ca nhan.
+              "date_of_birth", "place_of_birth", "phone", "contact_address", "avatar"}
 # Cot thay doi kem theo (dem phien ban token, moc thoi gian) - khong dang ghi rieng.
 _NOISE = {"token_version", "credentials_changed_at", "checked_at", "opened_at"}
 

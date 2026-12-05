@@ -3,7 +3,9 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app import schemas
+from app.core.media import delete_media
 from app.db import models
+from app.services.avatar_service import face_photo_available
 
 
 def face_status_of(student: models.Student) -> str:
@@ -28,12 +30,51 @@ def student_out(s: models.Student, out_cls=schemas.StudentOut, **extra):
     )
 
 
-def lecturer_out(l: models.Lecturer) -> schemas.LecturerOut:
-    return schemas.LecturerOut(
+def lecturer_out(l: models.Lecturer, out_cls=schemas.LecturerOut, **extra):
+    return out_cls(
         id=l.id, lecturer_code=l.lecturer_code, full_name=l.user.full_name,
         department=l.department, email=l.user.email,
         faculty_id=l.faculty_id, faculty_name=l.faculty.name if l.faculty else None,
+        **extra,
     )
+
+
+STUDENT_PROFILE_FIELDS = ("gender", "date_of_birth", "place_of_birth", "class_name", "enrolled_on",
+                          "study_status", "education_level", "training_type", "phone", "contact_address")
+LECTURER_PROFILE_FIELDS = ("gender", "academic_rank", "degree", "position", "phone", "office")
+
+
+def student_profile_out(db: Session, s: models.Student, *, own: bool = False) -> schemas.StudentProfileOut:
+    """own=True khi chinh SV xem: kem co bao con anh dang ky khuon mat de lay lam anh dai dien."""
+    links = (db.query(models.ParentStudent).filter_by(student_id=s.id)
+             .order_by(models.ParentStudent.id).all())
+    parents = [
+        schemas.ParentContactOut(full_name=link.parent.user.full_name, email=link.parent.user.email,
+                                 phone=link.parent.phone or "")
+        for link in links
+    ]
+    return student_out(s, out_cls=schemas.StudentProfileOut, parents=parents,
+                       avatar_url=s.user.avatar or None,
+                       face_photo_available=own and face_photo_available(db, s),
+                       **{f: getattr(s, f) for f in STUDENT_PROFILE_FIELDS})
+
+
+def lecturer_profile_out(l: models.Lecturer) -> schemas.LecturerProfileOut:
+    return lecturer_out(l, out_cls=schemas.LecturerProfileOut, avatar_url=l.user.avatar or None,
+                        **{f: getattr(l, f) for f in LECTURER_PROFILE_FIELDS})
+
+
+def apply_profile_update(obj, data: dict) -> None:
+    """Gan cac truong ho so tu body PATCH. Cot chu khong cho NULL: gui null = xoa trang ("");
+    trang thai hoc gui null thi giu nguyen."""
+    for field, value in data.items():
+        if value is None:
+            column = type(obj).__table__.columns.get(field)
+            if field == "study_status":
+                continue
+            if column is not None and not column.nullable:
+                value = ""
+        setattr(obj, field, value)
 
 
 def class_out(c: models.Class, student_count: int | None = None) -> schemas.ClassOut:
@@ -60,9 +101,12 @@ def ensure_email_available(db: Session, email: str) -> None:
 
 
 def delete_user_auth_rows(db: Session, user_id: int) -> None:
-    """Xoa du lieu xac thuc phu thuoc user (OTP, refresh token) truoc khi xoa user."""
+    """Xoa du lieu xac thuc phu thuoc user (OTP, refresh token) va anh dai dien truoc khi xoa user."""
     db.query(models.PasswordReset).filter_by(user_id=user_id).delete()
     db.query(models.RefreshToken).filter_by(user_id=user_id).delete()
+    user = db.get(models.User, user_id)
+    if user is not None and user.avatar:
+        delete_media(user.avatar)
 
 
 def ensure_no_audit_history(db: Session, user_id: int) -> None:
