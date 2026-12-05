@@ -7,8 +7,9 @@ Hanh vi giong het nginx trong docker-compose:
     /api/...    -> backend FastAPI (bo tien to /api), giong `location /api/` cua nginx
     con lai     -> tep tinh cua ban Flutter web da build
 
-App Flutter dung dinh tuyen bang dau # (/#/login) nen moi duong dan deu tra ve
-index.html o goc, khong can quy tac du phong nhu try_files cua nginx.
+App Flutter dung dinh tuyen bang dau # (/#/login) nen trinh duyet chi xin index.html o
+goc, khong can quy tac du phong nhu try_files cua nginx: duong dan khong co tep that tra
+404 (khong tra index.html, de tep thieu trong ban build hien ro la loi).
 
 Chay:
     WEB_DIR=/duong/dan/build/web uvicorn single_port:app --host 0.0.0.0 --port 7860 \
@@ -16,6 +17,8 @@ Chay:
 """
 import os
 
+from starlette.applications import Starlette
+from starlette.routing import Mount
 from starlette.staticfiles import StaticFiles
 
 from app.main import app as api
@@ -26,7 +29,10 @@ API_PREFIX = "/api"
 if not os.path.isfile(os.path.join(WEB_DIR, "index.html")):
     raise RuntimeError(f"Khong thay ban web da build tai {WEB_DIR} (thieu index.html)")
 
-_web = StaticFiles(directory=WEB_DIR, html=True)
+# StaticFiles bao "khong co tep" (404), "sai phuong thuc" (405)... bang cach raise
+# HTTPException; chi app Starlette moi co ExceptionMiddleware doi no thanh phan hoi. Goi
+# StaticFiles tran thi ngoai le lot thang len uvicorn -> 500 kem traceback trong log.
+_web = Starlette(routes=[Mount("/", app=StaticFiles(directory=WEB_DIR, html=True))])
 
 # Ten tep cua ban build Flutter khong doi giua cac lan build (main.dart.js, index.html...).
 # Khong dan Cache-Control thi trinh duyet tu giu ban cu mot thoi gian rat lau, cap nhat
