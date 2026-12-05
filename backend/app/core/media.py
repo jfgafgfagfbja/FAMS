@@ -29,6 +29,12 @@ def _signature(path: str, exp: int) -> str:
 def sign_media_path(path: str | None) -> str | None:
     if not path or "?" in path or not path.startswith(MEDIA_PREFIX):
         return path
+    # Tep da mat (chep CSDL sang may khac ma khong chep anh, xoa tay...) thi tra None nhu
+    # ban ghi khong co anh: client hien "khong co anh" thay vi tai link chac chan 404.
+    # Tac vu don anh qua han chi xoa duong dan cua tep chinh no xoa, khong bat duoc ca nay.
+    full = media_file_path(path[len(MEDIA_PREFIX):])
+    if not full or not os.path.isfile(full):
+        return None
     raw_exp = time.time() + settings.MEDIA_URL_EXPIRE_MINUTES * 60
     exp = int(math.ceil(raw_exp / _EXPIRY_BUCKET_SECONDS) * _EXPIRY_BUCKET_SECONDS)
     return f"{path}?exp={exp}&sig={_signature(path, exp)}"

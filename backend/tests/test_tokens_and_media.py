@@ -1,6 +1,7 @@
 """Refresh token (app mobile), URL anh co chu ky, du lieu khuon mat cua chinh SV."""
 import os
 import time as time_module
+from datetime import date
 
 import cv2
 import numpy as np
@@ -100,6 +101,42 @@ def test_expired_media_url_rejected(client, tmp_path, monkeypatch):
 def test_media_path_traversal_blocked(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "EVIDENCE_DIR", str(tmp_path / "evidence"))
     assert media.media_file_path("../secret.txt") is None
+
+
+def test_missing_media_file_is_not_signed(tmp_path, monkeypatch):
+    """Tep anh da mat thi khong cap link (link do chac chan 404, giao dien hien anh hong)."""
+    path = _write_evidence(tmp_path, monkeypatch)
+    assert "sig=" in media.sign_media_path(path)
+    assert media.sign_media_path("/evidence/7/da-mat.jpg") is None
+    assert media.sign_media_path("/evidence/../ngoai.jpg") is None
+    # Gia tri khong phai duong dan /evidence/ giu nguyen nhu truoc.
+    assert media.sign_media_path("") == ""
+    assert media.sign_media_path(None) is None
+    assert media.sign_media_path("https://cdn.example/anh.jpg") == "https://cdn.example/anh.jpg"
+
+
+def test_my_attendance_hides_evidence_whose_file_is_gone(client, seed, db_session, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "EVIDENCE_DIR", str(tmp_path))
+    gv = auth_headers(login(client, "gv1@test.local", "gv123"))
+    session_id = client.post("/sessions", json={"schedule_id": seed["schedule1_id"], "session_date": str(date.today())},
+                             headers=gv).json()["id"]
+    client.post(f"/sessions/{session_id}/manual", json={"student_id": seed["sv1_id"]}, headers=gv)
+    client.patch(f"/sessions/{session_id}/close", headers=gv)
+    record = db_session.query(models.AttendanceRecord).filter_by(session_id=session_id).one()
+    record.evidence_image = f"/evidence/{session_id}/anh.jpg"
+    db_session.flush()
+
+    sv = auth_headers(login(client, "sv1@test.local", "sv123"))
+
+    def evidence():
+        return client.get("/students/me/attendance", headers=sv).json()[0]["sessions"][0]["evidence_image"]
+
+    assert evidence() is None  # CSDL con duong dan nhung tep khong co tren dia
+
+    _write_evidence(tmp_path, monkeypatch, rel=f"{session_id}/anh.jpg")
+    signed = evidence()
+    assert "sig=" in signed
+    assert client.get(signed).status_code == 200
 
 
 # ---------------- Anh doi chieu khi duyet + du lieu cua toi ----------------
