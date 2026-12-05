@@ -14,6 +14,8 @@ def single_port(tmp_path, monkeypatch):
     (web / "index.html").write_text("<!doctype html><title>FAMS</title>", encoding="utf-8")
     (web / "main.dart.js").write_text("console.log('fams')", encoding="utf-8")
     (web / "assets" / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (web / "assets" / "fonts").mkdir()
+    (web / "assets" / "fonts" / "MaterialIcons-Regular.otf").write_bytes(b"OTTO-font-gia")
     # WEB_DIR doc luc import nen phai import lai module sau khi dat bien moi truong.
     monkeypatch.setenv("WEB_DIR", str(web))
     sys.modules.pop("single_port", None)
@@ -33,7 +35,19 @@ def test_tep_co_that_tra_200(web_client):
     res = web_client.get("/assets/logo.png")
     assert res.status_code == 200
     assert res.content == b"\x89PNG\r\n\x1a\n"
-    assert res.headers.get("cache-control") != "no-cache"
+    # Moi tep cua ban build deu phai hoi lai may chu (ten tep khong gan ma bam).
+    assert res.headers["cache-control"] == "no-cache"
+
+
+def test_font_bieu_tuong_cung_phai_hoi_lai_may_chu(web_client):
+    """Font MaterialIcons bi tree-shake doi noi dung moi lan build ma giu ten tep: trinh duyet
+    giu font cu thi bieu tuong moi hien o trong (nut "Mở rộng", nut may anh ngay 05/12/2026)."""
+    res = web_client.get("/assets/fonts/MaterialIcons-Regular.otf")
+    assert res.status_code == 200
+    assert res.headers["cache-control"] == "no-cache"
+    # Tep chua doi: trinh duyet hoi lai thi nhan 304, khong tai lai ca tep.
+    again = web_client.get("/assets/fonts/MaterialIcons-Regular.otf", headers={"If-None-Match": res.headers["etag"]})
+    assert again.status_code == 304
 
 
 def test_tep_js_va_trang_goc_luon_hoi_lai_may_chu(web_client):

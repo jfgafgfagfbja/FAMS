@@ -34,19 +34,14 @@ if not os.path.isfile(os.path.join(WEB_DIR, "index.html")):
 # StaticFiles tran thi ngoai le lot thang len uvicorn -> 500 kem traceback trong log.
 _web = Starlette(routes=[Mount("/", app=StaticFiles(directory=WEB_DIR, html=True))])
 
-# Ten tep cua ban build Flutter khong doi giua cac lan build (main.dart.js, index.html...).
-# Khong dan Cache-Control thi trinh duyet tu giu ban cu mot thoi gian rat lau, cap nhat
-# xong nguoi dung van thay giao dien cu. "no-cache" = moi lan dung phai hoi lai may chu;
-# tep chua doi thi may chu tra 304 (khong tai lai), nen gan nhu khong ton them gi.
-_REVALIDATE = (".html", ".js", ".mjs", ".json", ".wasm")
-
-
+# Ten tep cua ban build Flutter khong doi giua cac lan build (main.dart.js, index.html, font
+# bieu tuong...) va khong gan ma bam. Khong dan Cache-Control thi trinh duyet tu giu ban cu
+# mot thoi gian, cap nhat xong nguoi dung van thay giao dien cu. Ap cho MOI tep, khong rieng
+# .html/.js: font MaterialIcons-Regular.otf bi tree-shake con dung cac bieu tuong app dung,
+# nen moi lan build lai doi noi dung; ngay 05/12/2026 trinh duyet giu font cu lam nut "Mở
+# rộng" va nut may anh moi hien o trong. "no-cache" = moi lan dung phai hoi lai may chu; tep
+# chua doi thi may chu tra 304 (khong tai lai), nen gan nhu khong ton them gi.
 async def _web_always_fresh(scope, receive, send):
-    path = scope.get("path", "")
-    if not (path.endswith("/") or path.endswith(_REVALIDATE)):
-        await _web(scope, receive, send)
-        return
-
     async def send_no_cache(message):
         if message["type"] == "http.response.start":
             headers = [(k, v) for k, v in message.get("headers", []) if k.lower() != b"cache-control"]
