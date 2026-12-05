@@ -75,6 +75,8 @@ flutter:
   # Roboto (Apache 2.0) co day du dau tieng Viet - dung cho file PDF in lich.
   assets:
     - assets/fonts/
+    # Logo truong va anh trinh chieu o trang dang nhap.
+    - assets/login/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

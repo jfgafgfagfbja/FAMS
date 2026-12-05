@@ -20,6 +20,15 @@ class AppColors {
   static const tileBlueBackground = Color(0xFFE0FBFF);
   static const tileAmber = Color(0xFFFF9205);
   static const tileAmberBackground = Color(0xFFFFF2D4);
+
+  // Trang dang nhap theo trang dang nhap cong thong tin sinh vien cua truong.
+  static const schoolBlue = Color(0xFF0B5CC2);
+  static const schoolBlueDark = Color(0xFF084A9E);
+  static const loginTitle = Color(0xFF2A86E0);
+  static const loginHeading = Color(0xFF0E4A9C);
+  static const loginButton = Color(0xFFFF5A0D);
+  static const loginTeal = Color(0xFF26C6BA);
+  static const loginFieldBorder = Color(0xFFD5E2F0);
 }
 
 class AppTheme {
