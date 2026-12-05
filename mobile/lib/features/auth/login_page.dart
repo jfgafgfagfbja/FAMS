@@ -174,7 +174,7 @@ class _SchoolHeader extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Image.asset(
-            'assets/login/dau-logo.png',
+            'assets/brand/dau-logo.png',
             height: compact ? 44 : 68,
             semanticLabel: 'Logo Trường Đại học Kiến trúc Đà Nẵng',
           ),
@@ -466,13 +466,7 @@ class _LoginCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: AppColors.brand, borderRadius: BorderRadius.circular(8)),
-                    child: const Text('FA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
-                  ),
+                  const SchoolLogo(size: 36),
                   const SizedBox(width: 10),
                   const Text('FAMS', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.brand)),
                 ],

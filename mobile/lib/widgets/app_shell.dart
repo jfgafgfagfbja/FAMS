@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../core/auth_controller.dart';
 import '../core/formatters.dart';
 import '../core/roles.dart';
-import '../core/theme.dart';
 import '../features/auth/account_page.dart';
 import 'common.dart';
 import 'notification_bell.dart';
@@ -543,13 +542,7 @@ class _Logo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 32,
-          height: 32,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.brand, borderRadius: BorderRadius.circular(8)),
-          child: const Text('FA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-        ),
+        const SchoolLogo(size: 34),
         const SizedBox(width: 8),
         const Text('FAMS', style: TextStyle(fontWeight: FontWeight.w800)),
       ],

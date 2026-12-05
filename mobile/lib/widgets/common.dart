@@ -134,6 +134,24 @@ class EmptyView extends StatelessWidget {
 /// Khung noi dung trang: gioi han chieu rong tren man hinh lon, padding deu.
 /// Chieu rong toi da cua vung noi dung va khoang cach giua cac the, theo cong sinh vien.
 const kContentMaxWidth = 1240.0;
+
+/// Logo cua du an: logo Truong DH Kien truc Da Nang (thay cho o chu "FA" truoc day).
+class SchoolLogo extends StatelessWidget {
+  const SchoolLogo({super.key, this.size = 32});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      'assets/brand/dau-logo.png',
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      semanticLabel: 'Logo Trường Đại học Kiến trúc Đà Nẵng',
+    );
+  }
+}
 const kCardGap = 15.0;
 
 class PageBody extends StatelessWidget {
