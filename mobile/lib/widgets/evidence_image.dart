@@ -26,7 +26,13 @@ class EvidenceImage extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Stack(
             children: [
-              InteractiveViewer(child: Image.network(url, fit: BoxFit.contain, errorBuilder: _broken)),
+              InteractiveViewer(
+                child: Image.network(
+                  url,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stack) => const SizedBox.square(dimension: 240, child: _Broken()),
+                ),
+              ),
               Positioned(
                 right: 4,
                 top: 4,
@@ -36,13 +42,24 @@ class EvidenceImage extends StatelessWidget {
           ),
         ),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: _broken),
+      // width/height cua Image.network khong ap cho widget errorBuilder tra ve: anh tai
+      // hong (file da bi xoa, het han...) thi icon thay the gian het cho cha cho phep -
+      // trong ListTile.leading la ca chieu ngang hang. Khung SizedBox giu dung o vuong.
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: Image.network(url, fit: BoxFit.cover, errorBuilder: (context, error, stack) => const _Broken()),
+        ),
       ),
     );
   }
+}
 
-  static Widget _broken(BuildContext context, Object error, StackTrace? stack) =>
-      const Center(child: Icon(Icons.broken_image_outlined));
+class _Broken extends StatelessWidget {
+  const _Broken();
+
+  @override
+  Widget build(BuildContext context) => const Center(child: Icon(Icons.broken_image_outlined));
 }
