@@ -40,7 +40,8 @@ void main() {
 
   // Khung, mau va le moi anh huong moi trang chu khong rieng trang chu.
   for (final role in _roles) {
-    for (final size in [_desktop, _phone]) {
+    // 1000px: hep nhat con menu trai co dinh canh khung trang phu.
+    for (final size in [_desktop, _laptop, _phone]) {
       testWidgets('moi trang trong menu cua $role o ${size.width.toInt()}px khong tran bo cuc', (tester) async {
         await openApp(tester, role, size);
         for (final item in navItemsFor(role)) {
@@ -66,7 +67,7 @@ void main() {
     }
   });
 
-  testWidgets('man hinh rong: menu truot ra theo nhom, chon muc thi di trang va dong menu', (tester) async {
+  testWidgets('man hinh rong: menu truot ra theo nhom, chon muc thi sang trang phu co menu trai co dinh', (tester) async {
     await openApp(tester, Roles.student, _desktop);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('Tìm chức năng…'), findsOneWidget);
@@ -79,8 +80,39 @@ void main() {
 
     await tester.tap(_menuItem('Chuyên cần'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Mở menu'), findsOneWidget);
     expect(find.byType(HomePage), findsNothing);
+    // Trang phu: menu trai co dinh (nhom dang xem mo san) thay cho menu truot.
+    expect(find.byTooltip('Mở menu'), findsNothing);
+    expect(find.text('HỌC TẬP'), findsOneWidget);
+    expect(find.text('Chuyên cần'), findsNWidgets(2)); // muc trong menu + tieu de khung
+    expect(find.byTooltip('Mở rộng'), findsOneWidget);
+  });
+
+  testWidgets('trang phu: bam dong nhom thi thu/mo, Mo rong an menu trai, bam muc thi sang trang', (tester) async {
+    await openApp(tester, Roles.admin, _desktop);
+    GoRouter.of(tester.element(find.byType(AppShell))).go('/rooms');
+    await tester.pumpAndSettle();
+    expect(find.text('ĐÀO TẠO'), findsOneWidget);
+    expect(find.text('Địa điểm điểm danh'), findsOneWidget); // nhom chua trang dang xem mo san
+    expect(find.text('Nhật ký hệ thống'), findsNothing); // nhom khac dang thu
+
+    await tester.tap(find.text('HỆ THỐNG'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nhật ký hệ thống'), findsOneWidget);
+    await tester.tap(find.text('ĐÀO TẠO'));
+    await tester.pumpAndSettle();
+    expect(find.text('Địa điểm điểm danh'), findsNothing);
+
+    await tester.tap(find.byTooltip('Mở rộng'));
+    await tester.pumpAndSettle();
+    expect(find.text('HỆ THỐNG'), findsNothing);
+    await tester.tap(find.byTooltip('Thu nhỏ (hiện menu)'));
+    await tester.pumpAndSettle();
+    expect(find.text('HỆ THỐNG'), findsOneWidget);
+
+    await tester.tap(find.text('Nhật ký hệ thống'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nhật ký hệ thống'), findsNWidgets(2)); // muc trong menu + tieu de khung
   });
 
   testWidgets('bam ra ngoai thi menu dong', (tester) async {

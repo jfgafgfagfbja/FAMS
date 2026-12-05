@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_controller.dart';
 import '../../core/roles.dart';
+import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/form_dialog.dart';
 import '../../widgets/paged_list.dart';
+import '../../widgets/portal_table.dart';
 import '../../widgets/reset_password.dart';
 import '../../widgets/pickers.dart';
 import 'students_page.dart';
@@ -81,33 +83,49 @@ class _LecturersPageState extends State<LecturersPage> {
                 label: const Text('Thêm giảng viên'),
               ),
           ],
-          itemBuilder: (context, l, reload) => ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.co_present_outlined)),
-            title: Text('${l.fullName} · ${l.lecturerCode}'),
-            subtitle: Text([l.email, l.facultyName ?? 'Chưa gán Khoa', if (l.department.isNotEmpty) l.department].whereType<String>().join(' · ')),
-            trailing: perms.manageAcademic
-                ? PopupMenuButton<String>(
-                    onSelected: (value) async {
-                      if (value == 'edit') {
-                        if (await _edit(context, lecturer: l)) reload();
-                      } else if (value == 'password') {
-                        await resetPassword(context, name: l.fullName, path: '/lecturers/${l.id}/reset-password');
-                      } else {
-                        final ok = await confirmDialog(context,
-                            title: 'Xóa giảng viên?', message: 'Xóa ${l.fullName}?', confirmLabel: 'Xóa', destructive: true);
-                        if (ok && context.mounted && await runAction(context, () => api.delete('/lecturers/${l.id}'), success: 'Đã xóa')) {
-                          reload();
-                        }
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(value: 'edit', child: Text('Sửa')),
-                      if (perms.resetStaffPassword) const PopupMenuItem(value: 'password', child: Text('Đặt lại mật khẩu')),
-                      const PopupMenuItem(value: 'delete', child: Text('Xóa')),
-                    ],
-                  )
-                : null,
-          ),
+          columns: [
+            const PortalColumn('Mã GV', width: 130),
+            const PortalColumn('Họ tên', flex: 2, minWidth: 180),
+            const PortalColumn('Email', flex: 2, minWidth: 190),
+            const PortalColumn('Khoa', flex: 2, minWidth: 150),
+            const PortalColumn('Bộ môn', flex: 1.5, minWidth: 120),
+            if (perms.manageAcademic) const PortalColumn.center('Thao tác', width: 120),
+          ],
+          cells: (context, l, reload) => [
+            CellText(l.lecturerCode),
+            CellText(l.fullName, bold: true),
+            CellText(l.email),
+            CellText(l.facultyName ?? 'Chưa gán Khoa'),
+            CellText(l.department),
+            if (perms.manageAcademic)
+              CellActions([
+                CellAction(
+                  icon: Icons.edit_outlined,
+                  tooltip: 'Sửa',
+                  onPressed: () async {
+                    if (await _edit(context, lecturer: l)) reload();
+                  },
+                ),
+                if (perms.resetStaffPassword)
+                  CellAction(
+                    icon: Icons.lock_reset,
+                    tooltip: 'Đặt lại mật khẩu',
+                    onPressed: () => resetPassword(context, name: l.fullName, path: '/lecturers/${l.id}/reset-password'),
+                  ),
+                CellAction(
+                  icon: Icons.delete_outline,
+                  tooltip: 'Xóa',
+                  color: AppColors.danger,
+                  onPressed: () async {
+                    final ok = await confirmDialog(context,
+                        title: 'Xóa giảng viên?', message: 'Xóa ${l.fullName}?', confirmLabel: 'Xóa', destructive: true);
+                    if (ok && context.mounted && await runAction(context, () => api.delete('/lecturers/${l.id}'), success: 'Đã xóa')) {
+                      reload();
+                    }
+                  },
+                ),
+              ]),
+          ],
         ),
       ],
     );

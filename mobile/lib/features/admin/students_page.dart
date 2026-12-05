@@ -10,6 +10,7 @@ import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/form_dialog.dart';
 import '../../widgets/paged_list.dart';
+import '../../widgets/portal_table.dart';
 import '../../widgets/pickers.dart';
 import '../../widgets/reset_password.dart';
 
@@ -71,9 +72,9 @@ class _StudentsPageState extends State<StudentsPage> {
     return PageBody(
       children: [
         if (perms.approveExcuse)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: Text('Chọn sinh viên để xem chuyên cần chi tiết và duyệt đơn xin phép.'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: InfoNote.text('Chọn dòng sinh viên để xem chuyên cần chi tiết và duyệt đơn xin phép.'),
           ),
         PagedList<Student>(
           filterKey: _facultyId,
@@ -97,43 +98,54 @@ class _StudentsPageState extends State<StudentsPage> {
                 label: const Text('Thêm sinh viên'),
               ),
           ],
-          itemBuilder: (context, s, reload) => ListTile(
-            onTap: () => context.push('/students/${s.id}'),
-            leading: CircleAvatar(child: Text(s.fullName.trim().isEmpty ? '?' : s.fullName.trim().split(' ').last[0])),
-            title: Text('${s.fullName} · ${s.studentCode}'),
-            subtitle: Text([s.facultyName ?? 'Chưa gán Khoa', if (s.major.isNotEmpty) s.major, if (s.cohort > 0) 'K${s.cohort}'].join(' · ')),
-            trailing: Wrap(
-              spacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                StatusChip(label: faceStatusLabel(s.faceStatus), color: statusColor(s.faceStatus == 'none' ? null : s.faceStatus)),
-                if (perms.manageStudents)
-                  PopupMenuButton<String>(
-                    onSelected: (value) async {
-                      if (value == 'edit') {
-                        if (await editStudent(context, student: s)) reload();
-                      } else if (value == 'face') {
-                        context.push('/enroll-face/${s.id}');
-                      } else if (value == 'password') {
-                        await resetPassword(context, name: s.fullName, path: '/students/${s.id}/reset-password');
-                      } else if (value == 'delete') {
-                        final ok = await confirmDialog(context,
-                            title: 'Xóa sinh viên?', message: 'Xóa ${s.fullName} (${s.studentCode})?', confirmLabel: 'Xóa', destructive: true);
-                        if (ok && context.mounted) {
-                          if (await runAction(context, () => api.delete('/students/${s.id}'), success: 'Đã xóa')) reload();
-                        }
+          onRowTap: (s, _) => context.push('/students/${s.id}'),
+          columns: [
+            const PortalColumn('MSSV', width: 120),
+            const PortalColumn('Họ tên', flex: 2, minWidth: 180),
+            const PortalColumn('Khoa', flex: 2, minWidth: 150),
+            const PortalColumn('Ngành', flex: 2, minWidth: 140),
+            const PortalColumn.center('Khóa', width: 70),
+            const PortalColumn.center('Khuôn mặt', width: 130),
+            if (perms.manageStudents) const PortalColumn.center('Thao tác', width: 96),
+          ],
+          cells: (context, s, reload) => [
+            CellText(s.studentCode),
+            CellText(s.fullName, bold: true),
+            CellText(s.facultyName ?? 'Chưa gán Khoa'),
+            CellText(s.major),
+            CellText(s.cohort > 0 ? 'K${s.cohort}' : null),
+            StatusChip(label: faceStatusLabel(s.faceStatus), color: statusColor(s.faceStatus == 'none' ? null : s.faceStatus)),
+            if (perms.manageStudents)
+              CellActions([
+                CellAction(
+                  icon: Icons.edit_outlined,
+                  tooltip: 'Sửa',
+                  onPressed: () async {
+                    if (await editStudent(context, student: s)) reload();
+                  },
+                ),
+                CellMenu<String>(
+                  onSelected: (value) async {
+                    if (value == 'face') {
+                      context.push('/enroll-face/${s.id}');
+                    } else if (value == 'password') {
+                      await resetPassword(context, name: s.fullName, path: '/students/${s.id}/reset-password');
+                    } else if (value == 'delete') {
+                      final ok = await confirmDialog(context,
+                          title: 'Xóa sinh viên?', message: 'Xóa ${s.fullName} (${s.studentCode})?', confirmLabel: 'Xóa', destructive: true);
+                      if (ok && context.mounted) {
+                        if (await runAction(context, () => api.delete('/students/${s.id}'), success: 'Đã xóa')) reload();
                       }
-                    },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Sửa')),
-                      PopupMenuItem(value: 'face', child: Text('Đăng ký khuôn mặt hộ')),
-                      PopupMenuItem(value: 'password', child: Text('Đặt lại mật khẩu')),
-                      PopupMenuItem(value: 'delete', child: Text('Xóa')),
-                    ],
-                  ),
-              ],
-            ),
-          ),
+                    }
+                  },
+                  items: const [
+                    PopupMenuItem(value: 'face', child: Text('Đăng ký khuôn mặt hộ')),
+                    PopupMenuItem(value: 'password', child: Text('Đặt lại mật khẩu')),
+                    PopupMenuItem(value: 'delete', child: Text('Xóa')),
+                  ],
+                ),
+              ]),
+          ],
         ),
       ],
     );

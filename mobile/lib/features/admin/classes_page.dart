@@ -10,6 +10,7 @@ import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/form_dialog.dart';
 import '../../widgets/paged_list.dart';
+import '../../widgets/portal_table.dart';
 import '../../widgets/pickers.dart';
 import 'students_page.dart';
 
@@ -101,18 +102,25 @@ class _ClassesPageState extends State<ClassesPage> {
                 label: const Text('Thêm lớp'),
               ),
           ],
-          itemBuilder: (context, c, reload) => ListTile(
-            onTap: () => context.push('/classes/${c.id}'),
-            leading: const CircleAvatar(child: Icon(Icons.class_outlined)),
-            title: Text('${c.classCode} — ${c.subjectName}'),
-            subtitle: Text([
-              formatSemester(c.semester),
-              if (c.lecturerName != null) 'GV: ${c.lecturerName}',
-              c.facultyName ?? 'Chưa gán Khoa',
-              '${c.studentCount ?? 0} SV',
-            ].join(' · ')),
-            trailing: const Icon(Icons.chevron_right),
-          ),
+          onRowTap: (c, _) => context.push('/classes/${c.id}'),
+          columns: const [
+            PortalColumn('Mã lớp', width: 130),
+            PortalColumn('Môn học', flex: 2, minWidth: 180),
+            PortalColumn.center('Học kỳ', width: 130),
+            PortalColumn('Giảng viên', flex: 2, minWidth: 160),
+            PortalColumn('Khoa', flex: 2, minWidth: 150),
+            PortalColumn.number('Sĩ số', width: 70),
+            PortalColumn.center('Chi tiết', width: 76),
+          ],
+          cells: (context, c, reload) => [
+            CellText(c.classCode, bold: true),
+            CellText(c.subjectName),
+            CellText(formatSemester(c.semester)),
+            CellText(c.lecturerName),
+            CellText(c.facultyName ?? 'Chưa gán Khoa'),
+            Text('${c.studentCount ?? 0}'),
+            CellAction(icon: Icons.open_in_new, tooltip: 'Xem chi tiết lớp', onPressed: () => context.push('/classes/${c.id}')),
+          ],
         ),
       ],
     );

@@ -6,6 +6,7 @@ import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import '../../widgets/portal_table.dart';
 
 /// Dia diem diem danh (co so/toa nha) + ban kinh cho phep khi SV tu diem danh bang GPS.
 /// Quan ly boi admin va Phong Dao tao.
@@ -18,10 +19,9 @@ class LocationsPage extends StatelessWidget {
     return AsyncLoader<List<Location>>(
       load: () async => (await api.get('/locations') as List<dynamic>).map((e) => Location.fromJson(e as Json)).toList(),
       builder: (context, locations, reload) => PageBody(
-        maxWidth: 900,
         onRefresh: reload,
         children: [
-          const Text(
+          InfoNote.text(
             'Sinh viên chỉ tự điểm danh (selfie) được khi vị trí GPS nằm trong bán kính của địa điểm gắn với lịch học. '
             'Lịch học chưa gắn địa điểm sẽ dùng địa điểm mặc định. Chưa có địa điểm nào thì không đối chiếu vị trí.',
           ),
@@ -37,64 +37,62 @@ class LocationsPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          if (locations.isEmpty)
-            const EmptyView(icon: Icons.location_off_outlined, message: 'Chưa có địa điểm điểm danh — hiện không đối chiếu GPS.')
-          else
-            Card(
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  for (final location in locations)
-                    ListTile(
-                      leading: Icon(Icons.place, color: location.isDefault ? AppColors.brand : null),
-                      title: Row(
-                        children: [
-                          Flexible(child: Text(location.name)),
-                          if (location.isDefault) ...[
-                            const SizedBox(width: 8),
-                            const StatusChip(label: 'Mặc định', color: AppColors.brand),
-                          ],
-                        ],
-                      ),
-                      subtitle: Text(
-                        '${location.code} · ${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)} · '
-                        'bán kính ${location.radiusM.round()} m',
-                      ),
-                      trailing: Wrap(
-                        children: [
-                          IconButton(
-                            tooltip: 'Xem trên bản đồ',
-                            onPressed: () => openMap(location.latitude, location.longitude),
-                            icon: const Icon(Icons.map_outlined),
-                          ),
-                          IconButton(
-                            tooltip: 'Sửa',
-                            onPressed: () async {
-                              if (await showLocationDialog(context, location: location)) reload();
-                            },
-                            icon: const Icon(Icons.edit_outlined),
-                          ),
-                          IconButton(
-                            tooltip: 'Xóa',
-                            onPressed: () async {
-                              final ok = await confirmDialog(context,
-                                  title: 'Xóa địa điểm?',
-                                  message: 'Chỉ xóa được khi không còn lịch học nào gắn với địa điểm này.',
-                                  confirmLabel: 'Xóa',
-                                  destructive: true);
-                              if (ok && context.mounted &&
-                                  await runAction(context, () => api.delete('/locations/${location.id}'), success: 'Đã xóa')) {
-                                reload();
-                              }
-                            },
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                        ],
-                      ),
+          PortalTable(
+            emptyMessage: 'Chưa có địa điểm điểm danh — hiện không đối chiếu GPS.',
+            columns: const [
+              PortalColumn('Tên địa điểm', flex: 2, minWidth: 200),
+              PortalColumn.center('Mã', width: 110),
+              PortalColumn.center('Tọa độ', width: 190),
+              PortalColumn.number('Bán kính', width: 90),
+              PortalColumn.center('Loại', width: 110),
+              PortalColumn.center('Thao tác', width: 120),
+            ],
+            rows: [
+              for (final location in locations)
+                [
+                  Row(
+                    children: [
+                      Icon(Icons.place, size: 18, color: location.isDefault ? AppColors.brand : AppColors.muted),
+                      const SizedBox(width: 8),
+                      Flexible(child: CellText(location.name, bold: true)),
+                    ],
+                  ),
+                  CellText(location.code),
+                  Text('${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}'),
+                  Text('${location.radiusM.round()} m'),
+                  location.isDefault ? const StatusChip(label: 'Mặc định', color: AppColors.brand) : const Text('—'),
+                  CellActions([
+                    CellAction(
+                      icon: Icons.map_outlined,
+                      tooltip: 'Xem trên bản đồ',
+                      onPressed: () => openMap(location.latitude, location.longitude),
                     ),
+                    CellAction(
+                      icon: Icons.edit_outlined,
+                      tooltip: 'Sửa',
+                      onPressed: () async {
+                        if (await showLocationDialog(context, location: location)) reload();
+                      },
+                    ),
+                    CellAction(
+                      icon: Icons.delete_outline,
+                      tooltip: 'Xóa',
+                      color: AppColors.danger,
+                      onPressed: () async {
+                        final ok = await confirmDialog(context,
+                            title: 'Xóa địa điểm?',
+                            message: 'Chỉ xóa được khi không còn lịch học nào gắn với địa điểm này.',
+                            confirmLabel: 'Xóa',
+                            destructive: true);
+                        if (ok && context.mounted && await runAction(context, () => api.delete('/locations/${location.id}'), success: 'Đã xóa')) {
+                          reload();
+                        }
+                      },
+                    ),
+                  ]),
                 ],
-              ),
-            ),
+            ],
+          ),
         ],
       ),
     );

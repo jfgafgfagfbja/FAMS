@@ -9,6 +9,7 @@ import '../../core/roles.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/paged_list.dart';
+import '../../widgets/portal_table.dart';
 import 'class_detail_page.dart';
 
 /// Toan bo lich hoc trong pham vi (P.DT/admin quan ly; P.CTSV/Khoa xem).
@@ -41,22 +42,33 @@ class SchedulesPage extends StatelessWidget {
                 label: const Text('Thêm lịch học'),
               ),
           ],
-          itemBuilder: (context, s, reload) => ListTile(
-            onTap: () => context.push('/classes/${s.classId}'),
-            leading: const Icon(Icons.schedule),
-            title: Text('${s.classCode} — ${s.subjectName}'),
-            subtitle: Text('${weekdayLabel(s.weekday)} · ${hhmm(s.startTime)}–${hhmm(s.endTime)} · ${roomLabel(s.room)}'
-                ' · ${s.locationName ?? 'Địa điểm mặc định'}'),
-            trailing: perms.editClasses
-                ? IconButton(
+          onRowTap: (s, _) => context.push('/classes/${s.classId}'),
+          columns: [
+            const PortalColumn('Mã lớp', width: 130),
+            const PortalColumn('Môn học', flex: 2, minWidth: 190),
+            const PortalColumn.center('Thứ', width: 90),
+            const PortalColumn.center('Giờ học', width: 120),
+            const PortalColumn('Phòng', flex: 1.2, minWidth: 110),
+            const PortalColumn('Địa điểm điểm danh', flex: 1.6, minWidth: 160),
+            PortalColumn.center(perms.editClasses ? 'Thao tác' : 'Chi tiết', width: 80),
+          ],
+          cells: (context, s, reload) => [
+            CellText(s.classCode, bold: true),
+            CellText(s.subjectName),
+            CellText(weekdayLabel(s.weekday)),
+            CellText('${hhmm(s.startTime)} – ${hhmm(s.endTime)}'),
+            CellText(roomLabel(s.room)),
+            CellText(s.locationName ?? 'Địa điểm mặc định'),
+            perms.editClasses
+                ? CellAction(
+                    icon: Icons.edit_outlined,
                     tooltip: 'Sửa',
                     onPressed: () async {
                       if (await editSchedule(context, classId: s.classId, schedule: s)) reload();
                     },
-                    icon: const Icon(Icons.edit_outlined),
                   )
-                : const Icon(Icons.chevron_right),
-          ),
+                : CellAction(icon: Icons.open_in_new, tooltip: 'Xem lớp', onPressed: () => context.push('/classes/${s.classId}')),
+          ],
         ),
       ],
     );

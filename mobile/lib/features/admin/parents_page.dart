@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_controller.dart';
 import '../../core/roles.dart';
+import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/form_dialog.dart';
 import '../../widgets/paged_list.dart';
+import '../../widgets/portal_table.dart';
 import '../../widgets/reset_password.dart';
 
 class ParentsPage extends StatelessWidget {
@@ -123,34 +125,49 @@ class ParentsPage extends StatelessWidget {
                 label: const Text('Thêm phụ huynh'),
               ),
           ],
-          itemBuilder: (context, p, reload) => ListTile(
-            onTap: () => _children(context, p, canManage, reload),
-            leading: const CircleAvatar(child: Icon(Icons.family_restroom_outlined)),
-            title: Text(p.fullName),
-            subtitle: Text([p.email, if (p.phone.isNotEmpty) p.phone, '${p.childCount} con'].join(' · ')),
-            trailing: canManage
-                ? PopupMenuButton<String>(
-                    onSelected: (value) async {
-                      if (value == 'edit') {
-                        if (await _edit(context, parent: p)) reload();
-                      } else if (value == 'password') {
-                        await resetPassword(context, name: p.fullName, path: '/parents/${p.id}/reset-password');
-                      } else {
-                        final ok = await confirmDialog(context,
-                            title: 'Xóa phụ huynh?', message: 'Xóa tài khoản ${p.fullName} và các liên kết với con?', confirmLabel: 'Xóa', destructive: true);
-                        if (ok && context.mounted && await runAction(context, () => api.delete('/parents/${p.id}'), success: 'Đã xóa')) {
-                          reload();
-                        }
-                      }
-                    },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Sửa')),
-                      PopupMenuItem(value: 'password', child: Text('Đặt lại mật khẩu')),
-                      PopupMenuItem(value: 'delete', child: Text('Xóa')),
-                    ],
-                  )
-                : const Icon(Icons.chevron_right),
-          ),
+          onRowTap: (p, reload) => _children(context, p, canManage, reload),
+          columns: [
+            const PortalColumn('Họ tên', flex: 2, minWidth: 180),
+            const PortalColumn('Email', flex: 2, minWidth: 200),
+            const PortalColumn.center('Điện thoại', width: 130),
+            const PortalColumn.number('Số con', width: 80),
+            PortalColumn.center('Thao tác', width: canManage ? 150 : 80),
+          ],
+          cells: (context, p, reload) => [
+            CellText(p.fullName, bold: true),
+            CellText(p.email),
+            CellText(p.phone),
+            Text('${p.childCount}'),
+            CellActions([
+              CellAction(icon: Icons.child_care_outlined, tooltip: 'Con em', onPressed: () => _children(context, p, canManage, reload)),
+              if (canManage) ...[
+                CellAction(
+                  icon: Icons.edit_outlined,
+                  tooltip: 'Sửa',
+                  onPressed: () async {
+                    if (await _edit(context, parent: p)) reload();
+                  },
+                ),
+                CellAction(
+                  icon: Icons.lock_reset,
+                  tooltip: 'Đặt lại mật khẩu',
+                  onPressed: () => resetPassword(context, name: p.fullName, path: '/parents/${p.id}/reset-password'),
+                ),
+                CellAction(
+                  icon: Icons.delete_outline,
+                  tooltip: 'Xóa',
+                  color: AppColors.danger,
+                  onPressed: () async {
+                    final ok = await confirmDialog(context,
+                        title: 'Xóa phụ huynh?', message: 'Xóa tài khoản ${p.fullName} và các liên kết với con?', confirmLabel: 'Xóa', destructive: true);
+                    if (ok && context.mounted && await runAction(context, () => api.delete('/parents/${p.id}'), success: 'Đã xóa')) {
+                      reload();
+                    }
+                  },
+                ),
+              ],
+            ]),
+          ],
         ),
       ],
     );

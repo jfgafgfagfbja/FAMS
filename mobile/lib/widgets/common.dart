@@ -154,6 +154,17 @@ class SchoolLogo extends StatelessWidget {
 }
 const kCardGap = 15.0;
 
+/// Danh dau noi dung dang nam trong khung trang phu (PortalPanel cua AppShell tren man hinh
+/// rong): khung da lo nen trang, tieu de va le ngoai.
+class PortalPanelScope extends InheritedWidget {
+  const PortalPanelScope({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PortalPanelScope>() != null;
+
+  @override
+  bool updateShouldNotify(PortalPanelScope oldWidget) => false;
+}
+
 class PageBody extends StatelessWidget {
   const PageBody({super.key, required this.children, this.maxWidth = kContentMaxWidth, this.onRefresh});
 
@@ -165,7 +176,7 @@ class PageBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final list = ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: PortalPanelScope.of(context) ? const EdgeInsets.fromLTRB(16, 14, 16, 24) : const EdgeInsets.all(16),
       children: [
         Center(
           child: ConstrainedBox(

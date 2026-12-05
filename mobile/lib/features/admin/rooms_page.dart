@@ -6,6 +6,7 @@ import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import '../../widgets/portal_table.dart';
 
 /// Danh muc phong hoc: nguon chon phong khi xep lich, va lop trong cung cua viec
 /// doi chieu vi tri (phong -> khu vuc chua phong). Quan ly boi admin va Phong Dao tao.
@@ -41,18 +42,24 @@ class _RoomsPageState extends State<RoomsPage> {
         final (rooms, locations) = data;
         final buildings = {for (final r in rooms) if (r.building?.isNotEmpty ?? false) r.building!}.toList()..sort();
         return PageBody(
-          maxWidth: 900,
           onRefresh: reload,
           children: [
-            const Text(
-              'Phòng học dùng để xếp lịch và để biết buổi học diễn ra ở đâu. Khi sinh viên tự điểm danh, '
-              'hệ thống đối chiếu vị trí theo tọa độ riêng của phòng nếu có, nếu không thì theo khu vực chứa phòng.',
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'GPS điện thoại sai số vài chục mét nên không phân biệt được hai phòng cạnh nhau — '
-              'bán kính luôn được nâng lên tối thiểu 50 m dù nhập nhỏ hơn.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.neutral),
+            InfoNote(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Phòng học dùng để xếp lịch và để biết buổi học diễn ra ở đâu. Khi sinh viên tự điểm danh, '
+                    'hệ thống đối chiếu vị trí theo tọa độ riêng của phòng nếu có, nếu không thì theo khu vực chứa phòng.',
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'GPS điện thoại sai số vài chục mét nên không phân biệt được hai phòng cạnh nhau — '
+                    'bán kính luôn được nâng lên tối thiểu 50 m dù nhập nhỏ hơn.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.neutral),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             if (locations.isEmpty)
@@ -91,18 +98,20 @@ class _RoomsPageState extends State<RoomsPage> {
                 ],
               ),
               const SizedBox(height: 12),
-              if (rooms.isEmpty)
-                const EmptyView(icon: Icons.meeting_room_outlined, message: 'Chưa có phòng học nào.')
-              else
-                Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (final room in rooms)
-                        _RoomTile(room: room, locations: locations, reload: reload),
-                    ],
-                  ),
-                ),
+              PortalTable(
+                emptyMessage: 'Chưa có phòng học nào.',
+                columns: const [
+                  PortalColumn('Phòng', flex: 1.4, minWidth: 130),
+                  PortalColumn.center('Mã', width: 80),
+                  PortalColumn('Tòa · Tầng', flex: 1.2, minWidth: 110),
+                  PortalColumn.number('Sức chứa', width: 80),
+                  PortalColumn('Vị trí điểm danh', flex: 2.2, minWidth: 190),
+                  PortalColumn.number('Số lịch', width: 70),
+                  PortalColumn.center('Trạng thái', width: 110),
+                  PortalColumn.center('Thao tác', width: 118),
+                ],
+                rows: [for (final room in rooms) _roomCells(context, room, locations, reload)],
+              ),
             ],
           ],
         );
@@ -111,76 +120,62 @@ class _RoomsPageState extends State<RoomsPage> {
   }
 }
 
-class _RoomTile extends StatelessWidget {
-  const _RoomTile({required this.room, required this.locations, required this.reload});
-
-  final Room room;
-  final List<Location> locations;
-  final Future<void> Function() reload;
-
-  @override
-  Widget build(BuildContext context) {
-    final api = context.read<ApiClient>();
-    final subtitle = [
-      room.code,
-      if (room.details.isNotEmpty) room.details,
-      if (room.hasOwnPoint)
-        'tọa độ riêng · bán kính ${room.effectiveRadiusM?.round()} m'
-      else
-        'theo ${room.locationName ?? 'khu vực'}',
-      if (room.scheduleCount > 0) '${room.scheduleCount} lịch học',
-    ].join(' · ');
-
-    return ListTile(
-      leading: Icon(Icons.meeting_room,
-          color: room.isActive ? (room.hasOwnPoint ? AppColors.brand : null) : AppColors.neutral),
-      title: Row(
-        children: [
-          Flexible(child: Text(room.name)),
-          if (!room.isActive) ...[
-            const SizedBox(width: 8),
-            const StatusChip(label: 'Ngừng dùng', color: AppColors.neutral),
-          ],
-        ],
+List<Widget> _roomCells(BuildContext context, Room room, List<Location> locations, Future<void> Function() reload) {
+  final api = context.read<ApiClient>();
+  return [
+    Row(
+      children: [
+        Icon(Icons.meeting_room, size: 18, color: room.isActive ? (room.hasOwnPoint ? AppColors.brand : AppColors.muted) : AppColors.neutral),
+        const SizedBox(width: 8),
+        Flexible(child: CellText(room.name, bold: true)),
+      ],
+    ),
+    CellText(room.code),
+    CellText([
+      if (room.building != null && room.building!.isNotEmpty) 'Nhà ${room.building}',
+      if (room.floor != null) 'Tầng ${room.floor}',
+    ].join(' · ')),
+    CellText(room.capacity?.toString()),
+    CellText(room.hasOwnPoint
+        ? 'Tọa độ riêng · bán kính ${room.effectiveRadiusM?.round()} m'
+        : 'Theo ${room.locationName ?? 'khu vực'}'),
+    Text('${room.scheduleCount}'),
+    room.isActive
+        ? const StatusChip(label: 'Đang dùng', color: AppColors.success)
+        : const StatusChip(label: 'Ngừng dùng', color: AppColors.neutral),
+    CellActions([
+      CellAction(
+        icon: Icons.map_outlined,
+        tooltip: room.hasOwnPoint ? 'Xem trên bản đồ' : 'Phòng chưa có tọa độ riêng',
+        onPressed: room.hasOwnPoint ? () => openMap(room.latitude!, room.longitude!) : null,
       ),
-      subtitle: Text(subtitle),
-      trailing: Wrap(
-        children: [
-          if (room.hasOwnPoint)
-            IconButton(
-              tooltip: 'Xem trên bản đồ',
-              onPressed: () => openMap(room.latitude!, room.longitude!),
-              icon: const Icon(Icons.map_outlined),
-            ),
-          IconButton(
-            tooltip: 'Sửa',
-            onPressed: () async {
-              if (await showRoomDialog(context, locations: locations, room: room)) reload();
-            },
-            icon: const Icon(Icons.edit_outlined),
-          ),
-          IconButton(
-            tooltip: 'Xóa',
-            onPressed: () async {
-              final ok = await confirmDialog(context,
-                  title: 'Xóa phòng?',
-                  message: room.scheduleCount > 0
-                      ? 'Phòng đang có ${room.scheduleCount} lịch học nên không xóa được. '
-                          'Hãy đánh dấu ngừng sử dụng để giữ lịch sử.'
-                      : 'Chỉ xóa được khi không còn lịch học nào dùng phòng này.',
-                  confirmLabel: 'Xóa',
-                  destructive: true);
-              if (ok && context.mounted &&
-                  await runAction(context, () => api.delete('/rooms/${room.id}'), success: 'Đã xóa')) {
-                reload();
-              }
-            },
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ],
+      CellAction(
+        icon: Icons.edit_outlined,
+        tooltip: 'Sửa',
+        onPressed: () async {
+          if (await showRoomDialog(context, locations: locations, room: room)) reload();
+        },
       ),
-    );
-  }
+      CellAction(
+        icon: Icons.delete_outline,
+        tooltip: 'Xóa',
+        color: AppColors.danger,
+        onPressed: () async {
+          final ok = await confirmDialog(context,
+              title: 'Xóa phòng?',
+              message: room.scheduleCount > 0
+                  ? 'Phòng đang có ${room.scheduleCount} lịch học nên không xóa được. '
+                      'Hãy đánh dấu ngừng sử dụng để giữ lịch sử.'
+                  : 'Chỉ xóa được khi không còn lịch học nào dùng phòng này.',
+              confirmLabel: 'Xóa',
+              destructive: true);
+          if (ok && context.mounted && await runAction(context, () => api.delete('/rooms/${room.id}'), success: 'Đã xóa')) {
+            reload();
+          }
+        },
+      ),
+    ]),
+  ];
 }
 
 Future<bool> showRoomDialog(BuildContext context, {required List<Location> locations, Room? room}) async {

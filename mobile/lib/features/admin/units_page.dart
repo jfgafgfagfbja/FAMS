@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
+import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/form_dialog.dart';
 import '../../widgets/pickers.dart';
+import '../../widgets/portal_table.dart';
 
 /// Quan ly don vi (Khoa, Phong Dao tao, Phong CTSV, Ban nganh) - chi admin.
 class UnitsPage extends StatelessWidget {
@@ -43,68 +45,71 @@ class UnitsPage extends StatelessWidget {
     final api = context.read<ApiClient>();
     return AsyncLoader<List<Unit>>(
       load: () => UnitCache.load(api, force: true),
-      builder: (context, units, reload) => PageBody(
-        maxWidth: 900,
-        onRefresh: reload,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              onPressed: () async {
-                if (await _edit(context)) reload();
-              },
-              icon: const Icon(Icons.add),
-              label: const Text('Thêm đơn vị'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (final type in unitTypes) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
-              child: Text(unitTypeLabel(type), style: const TextStyle(fontWeight: FontWeight.w700)),
-            ),
-            Card(
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  if (!units.any((u) => u.type == type))
-                    const ListTile(title: Text('Chưa có đơn vị')),
-                  for (final unit in units.where((u) => u.type == type))
-                    ListTile(
-                      leading: const Icon(Icons.apartment_outlined),
-                      title: Text(unit.name),
-                      subtitle: Text(unit.code),
-                      trailing: Wrap(children: [
-                        IconButton(
-                          tooltip: 'Sửa',
-                          onPressed: () async {
-                            if (await _edit(context, unit: unit)) reload();
-                          },
-                          icon: const Icon(Icons.edit_outlined),
-                        ),
-                        IconButton(
-                          tooltip: 'Xóa',
-                          onPressed: () async {
-                            final ok = await confirmDialog(context,
-                                title: 'Xóa đơn vị?',
-                                message: 'Chỉ xóa được khi đơn vị chưa có cán bộ, SV, GV hoặc lớp học phần.',
-                                confirmLabel: 'Xóa',
-                                destructive: true);
-                            if (ok && context.mounted && await runAction(context, () => api.delete('/units/${unit.id}'), success: 'Đã xóa')) {
-                              UnitCache.invalidate();
-                              reload();
-                            }
-                          },
-                          icon: const Icon(Icons.delete_outline),
-                        ),
-                      ]),
-                    ),
-                ],
+      builder: (context, units, reload) {
+        // Mot bang, xep theo loai don vi (Khoa truoc, roi cac phong, ban nganh).
+        final sorted = [...units]..sort((a, b) {
+            final byType = unitTypes.indexOf(a.type).compareTo(unitTypes.indexOf(b.type));
+            return byType != 0 ? byType : a.name.compareTo(b.name);
+          });
+        return PageBody(
+          onRefresh: reload,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: () async {
+                  if (await _edit(context)) reload();
+                },
+                icon: const Icon(Icons.add),
+                label: const Text('Thêm đơn vị'),
               ),
             ),
+            const SizedBox(height: 14),
+            PortalTable(
+              emptyMessage: 'Chưa có đơn vị nào.',
+              columns: const [
+                PortalColumn('Mã đơn vị', width: 150),
+                PortalColumn('Tên đơn vị', flex: 3, minWidth: 220),
+                PortalColumn('Loại đơn vị', flex: 1.5, minWidth: 160),
+                PortalColumn.center('Thao tác', width: 96),
+              ],
+              rows: [
+                for (final unit in sorted)
+                  [
+                    CellText(unit.code, bold: true),
+                    CellText(unit.name),
+                    CellText(unitTypeLabel(unit.type)),
+                    CellActions([
+                      CellAction(
+                        icon: Icons.edit_outlined,
+                        tooltip: 'Sửa',
+                        onPressed: () async {
+                          if (await _edit(context, unit: unit)) reload();
+                        },
+                      ),
+                      CellAction(
+                        icon: Icons.delete_outline,
+                        tooltip: 'Xóa',
+                        color: AppColors.danger,
+                        onPressed: () async {
+                          final ok = await confirmDialog(context,
+                              title: 'Xóa đơn vị?',
+                              message: 'Chỉ xóa được khi đơn vị chưa có cán bộ, SV, GV hoặc lớp học phần.',
+                              confirmLabel: 'Xóa',
+                              destructive: true);
+                          if (ok && context.mounted && await runAction(context, () => api.delete('/units/${unit.id}'), success: 'Đã xóa')) {
+                            UnitCache.invalidate();
+                            reload();
+                          }
+                        },
+                      ),
+                    ]),
+                  ],
+              ],
+            ),
           ],
-        ],
-      ),
+        );
+      },
     );
   }
 }

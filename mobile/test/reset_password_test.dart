@@ -18,17 +18,21 @@ FakeApi _api(String role) => FakeApi(role)
     ],
   };
 
-Future<void> _openMenu(WidgetTester tester, String role, FakeApi api, String path) async {
+Future<void> _openPage(WidgetTester tester, String role, FakeApi api, String path) async {
   await openApp(tester, role, _desktop, api: api);
   GoRouter.of(tester.element(find.byType(AppShell))).go(path);
   await tester.pumpAndSettle();
-  // Thanh tren cung ve sau cung trong khung, nen nut dau tien la menu cua dong trong danh sach.
-  await tester.tap(find.byType(PopupMenuButton<String>).first);
+}
+
+/// Bang sinh vien: Sua la nut rieng, cac thao tac con lai nam trong menu "...".
+Future<void> _openStudentMenu(WidgetTester tester, String role, FakeApi api) async {
+  await _openPage(tester, role, api, '/students');
+  await tester.tap(find.byTooltip('Thao tác khác'));
   await tester.pumpAndSettle();
 }
 
 Future<void> _openDialog(WidgetTester tester, FakeApi api) async {
-  await _openMenu(tester, Roles.affairs, api, '/students');
+  await _openStudentMenu(tester, Roles.affairs, api);
   await tester.tap(find.text('Đặt lại mật khẩu'));
   await tester.pumpAndSettle();
 }
@@ -48,19 +52,20 @@ void main() {
   });
 
   testWidgets('phong CTSV thay nut dat lai mat khau o sinh vien', (tester) async {
-    await _openMenu(tester, Roles.affairs, _api(Roles.affairs), '/students');
+    await _openStudentMenu(tester, Roles.affairs, _api(Roles.affairs));
     expect(find.text('Đặt lại mật khẩu'), findsOneWidget);
   });
 
+  // Bang giang vien: moi thao tac la mot nut icon co tooltip trong cot "Thao tác".
   testWidgets('admin thay nut o giang vien, phong Dao tao thi khong', (tester) async {
-    await _openMenu(tester, Roles.admin, _api(Roles.admin), '/lecturers');
-    expect(find.text('Đặt lại mật khẩu'), findsOneWidget);
+    await _openPage(tester, Roles.admin, _api(Roles.admin), '/lecturers');
+    expect(find.byTooltip('Đặt lại mật khẩu'), findsOneWidget);
   });
 
   testWidgets('phong Dao tao sua duoc giang vien nhung khong dat lai mat khau', (tester) async {
-    await _openMenu(tester, Roles.training, _api(Roles.training), '/lecturers');
-    expect(find.text('Sửa'), findsOneWidget);
-    expect(find.text('Đặt lại mật khẩu'), findsNothing);
+    await _openPage(tester, Roles.training, _api(Roles.training), '/lecturers');
+    expect(find.byTooltip('Sửa'), findsOneWidget);
+    expect(find.byTooltip('Đặt lại mật khẩu'), findsNothing);
   });
 
   testWidgets('mat khau ngan hoac hai lan nhap khac nhau thi khong gui', (tester) async {

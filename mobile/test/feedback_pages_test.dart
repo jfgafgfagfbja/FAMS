@@ -145,11 +145,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('dữ liệu của Khoa'), findsOneWidget);
-    expect(find.text('Sửa lớp học phần · INT3306.1'), findsOneWidget);
+    // Bang: hanh dong va doi tuong o hai cot rieng, bam ca dong de xem chi tiet.
+    expect(find.text('Sửa lớp học phần'), findsOneWidget);
+    expect(find.text('INT3306.1'), findsOneWidget);
     expect(find.text('Đăng nhập sai'), findsOneWidget);
     expect(find.textContaining('khoa.cntt@fams.edu.vn (Văn phòng Khoa)'), findsOneWidget);
+    expect(find.text('Thất bại'), findsOneWidget);
 
-    await tester.tap(find.text('Sửa lớp học phần · INT3306.1'));
+    await tester.tap(find.text('INT3306.1'));
     await tester.pumpAndSettle();
     expect(find.text('Giảng viên'), findsOneWidget);
     expect(find.text('1 → 2'), findsOneWidget);

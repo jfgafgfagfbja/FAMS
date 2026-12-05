@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/auth_controller.dart';
 import '../core/formatters.dart';
 import '../core/roles.dart';
+import '../core/theme.dart';
 import '../features/auth/account_page.dart';
 import 'common.dart';
 import 'notification_bell.dart';
@@ -17,6 +18,10 @@ const _menuWidth = 250.0;
 /// Le hai ben noi dung tren man hinh rong, chua cho nut menu dinh mep trai.
 const _sideInset = 50.0;
 
+/// Trang phu (co menu trai co dinh, khong co nut menu dinh mep): le hep hon de nhuong cho bang.
+const _panelInset = 16.0;
+const _sideMenuWidth = 220.0;
+
 class NavItem {
   const NavItem(this.path, this.label, this.icon);
 
@@ -25,16 +30,18 @@ class NavItem {
   final IconData icon;
 }
 
-/// Mot nhom trong menu. [title] null: muc dung rieng o dau menu (trang chu).
+/// Mot nhom trong menu. [title] null: muc dung rieng o dau menu (trang chu). [icon]: icon cua
+/// dong nhom trong menu trai cua trang phu.
 class NavGroup {
-  const NavGroup(this.title, this.items);
+  const NavGroup(this.title, this.items, {this.icon = Icons.folder_outlined});
 
   final String? title;
   final List<NavItem> items;
+  final IconData icon;
 }
 
 const _account = NavItem('/account', 'Tài khoản', Icons.person_outline);
-const _personal = NavGroup('Cá nhân', [_account]);
+const _personal = NavGroup('Cá nhân', [_account], icon: Icons.account_circle_outlined);
 
 const _students = NavItem('/students', 'Sinh viên', Icons.school_outlined);
 const _studentsExcuse = NavItem('/students', 'Sinh viên & duyệt phép', Icons.school_outlined);
@@ -58,16 +65,16 @@ List<NavGroup> navGroupsFor(String role) {
         NavGroup('Học tập', [
           NavItem('/schedule', 'Lịch học', Icons.calendar_month_outlined),
           NavItem('/my-attendance', 'Chuyên cần', Icons.fact_check_outlined),
-        ]),
+        ], icon: Icons.menu_book_outlined),
         NavGroup('Cá nhân', [
           NavItem('/face', 'Khuôn mặt', Icons.face_retouching_natural_outlined),
           _account,
-        ]),
+        ], icon: Icons.account_circle_outlined),
       ];
     case Roles.parent:
       return const [
         NavGroup(null, [NavItem('/', 'Con em', Icons.family_restroom_outlined)]),
-        NavGroup('Theo dõi', [NavItem('/notifications', 'Thông báo', Icons.notifications_outlined)]),
+        NavGroup('Theo dõi', [NavItem('/notifications', 'Thông báo', Icons.notifications_outlined)], icon: Icons.visibility_outlined),
         _personal,
       ];
     case Roles.lecturer:
@@ -76,47 +83,47 @@ List<NavGroup> navGroupsFor(String role) {
         NavGroup('Giảng dạy', [
           NavItem('/schedule', 'Lịch dạy', Icons.calendar_month_outlined),
           NavItem('/classes', 'Lớp của tôi', Icons.class_outlined),
-        ]),
-        NavGroup('Điểm danh', [_sessions, _reports]),
+        ], icon: Icons.cast_for_education_outlined),
+        NavGroup('Điểm danh', [_sessions, _reports], icon: Icons.how_to_reg_outlined),
         _personal,
       ];
     case Roles.admin:
       return const [
         NavGroup(null, [NavItem('/', 'Tổng quan', Icons.dashboard_outlined)]),
-        NavGroup('Đào tạo', [_classes, _classSchedules, _rooms, _locations]),
-        NavGroup('Điểm danh', [_sessions, _reports]),
-        NavGroup('Hồ sơ', [_students, _faceReview, _lecturers, _parents]),
+        NavGroup('Đào tạo', [_classes, _classSchedules, _rooms, _locations], icon: Icons.school_outlined),
+        NavGroup('Điểm danh', [_sessions, _reports], icon: Icons.how_to_reg_outlined),
+        NavGroup('Hồ sơ', [_students, _faceReview, _lecturers, _parents], icon: Icons.folder_shared_outlined),
         NavGroup('Hệ thống', [
           NavItem('/units', 'Đơn vị', Icons.apartment_outlined),
           NavItem('/staff', 'Cán bộ phòng ban', Icons.badge_outlined),
           NavItem('/audit-logs', 'Nhật ký hệ thống', Icons.history_outlined),
-        ]),
+        ], icon: Icons.settings_outlined),
         _personal,
       ];
     case Roles.training:
       // Phong Dao tao: to chuc dao tao toan truong.
       return const [
         NavGroup(null, [NavItem('/', 'Tổng quan', Icons.dashboard_outlined)]),
-        NavGroup('Đào tạo', [_classes, _classSchedules, _rooms, _locations, _lecturers]),
-        NavGroup('Điểm danh', [_sessions, _reports]),
-        NavGroup('Hồ sơ', [_students, _parents]),
+        NavGroup('Đào tạo', [_classes, _classSchedules, _rooms, _locations, _lecturers], icon: Icons.school_outlined),
+        NavGroup('Điểm danh', [_sessions, _reports], icon: Icons.how_to_reg_outlined),
+        NavGroup('Hồ sơ', [_students, _parents], icon: Icons.folder_shared_outlined),
         _personal,
       ];
     case Roles.affairs:
       // Phong CTSV: ho so sinh vien, khuon mat, duyet vang co phep.
       return const [
         NavGroup(null, [NavItem('/', 'Tổng quan', Icons.dashboard_outlined)]),
-        NavGroup('Hồ sơ', [_studentsExcuse, _faceReview, _parents]),
-        NavGroup('Điểm danh', [_reports, _sessions]),
-        NavGroup('Đào tạo', [_classes]),
+        NavGroup('Hồ sơ', [_studentsExcuse, _faceReview, _parents], icon: Icons.folder_shared_outlined),
+        NavGroup('Điểm danh', [_reports, _sessions], icon: Icons.how_to_reg_outlined),
+        NavGroup('Đào tạo', [_classes], icon: Icons.school_outlined),
         _personal,
       ];
     case Roles.faculty:
       // Van phong Khoa: nhap lieu cua Khoa.
       return const [
         NavGroup(null, [NavItem('/', 'Tổng quan Khoa', Icons.dashboard_outlined)]),
-        NavGroup('Nhập liệu', [_classes, _classSchedules]),
-        NavGroup('Theo dõi', [_students, _lecturers, _sessions, _reports]),
+        NavGroup('Nhập liệu', [_classes, _classSchedules], icon: Icons.edit_note_outlined),
+        NavGroup('Theo dõi', [_students, _lecturers, _sessions, _reports], icon: Icons.visibility_outlined),
         _personal,
       ];
     case Roles.facultyLeader:
@@ -127,9 +134,9 @@ List<NavGroup> navGroupsFor(String role) {
           NavItem('/reports', 'Báo cáo & cảnh báo', Icons.bar_chart_outlined),
           _studentsExcuse,
           _sessions,
-        ]),
-        NavGroup('Danh mục', [_classes, _lecturers]),
-        NavGroup('Hệ thống', [NavItem('/audit-logs', 'Nhật ký Khoa', Icons.history_outlined)]),
+        ], icon: Icons.monitor_heart_outlined),
+        NavGroup('Danh mục', [_classes, _lecturers], icon: Icons.list_alt_outlined),
+        NavGroup('Hệ thống', [NavItem('/audit-logs', 'Nhật ký Khoa', Icons.history_outlined)], icon: Icons.settings_outlined),
         _personal,
       ];
     case Roles.board:
@@ -178,11 +185,20 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   bool _menuOpen = false;
 
+  /// Trang phu: an menu trai de noi dung rong het cho (nut "Mở rộng" o goc khung).
+  bool _expanded = false;
+
+  /// Nhom dang mo trong menu trai cua trang phu (theo tieu de nhom).
+  final _openGroups = <String>{};
+  String? _groupsSeededFor;
+
   @override
   void didUpdateWidget(covariant AppShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.location != widget.location) _menuOpen = false;
   }
+
+  void _toggleGroup(String title) => setState(() => _openGroups.contains(title) ? _openGroups.remove(title) : _openGroups.add(title));
 
   void _back(BuildContext context, List<NavItem> items, int selected) {
     final router = GoRouter.of(context);
@@ -202,6 +218,67 @@ class _AppShellState extends State<AppShell> {
     final title = selected >= 0 ? items[selected].label : 'FAMS';
     final wide = MediaQuery.sizeOf(context).width >= kShellWide;
 
+    if (wide && widget.location != '/') {
+      // Trang phu theo cong sinh vien cua truong: menu trai co dinh + khung trang co tieu de.
+      final groups = navGroupsFor(auth.role);
+      final current = selected >= 0 ? items[selected] : null;
+      final currentGroup = groups.where((g) => g.title != null && g.items.contains(current)).firstOrNull;
+      // Sang trang moi thi mo san nhom chua trang do; sau do nguoi dung tu thu/mo.
+      if (_groupsSeededFor != widget.location) {
+        _groupsSeededFor = widget.location;
+        if (currentGroup != null) _openGroups.add(currentGroup.title!);
+      }
+      return Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: _topBarHeight, child: _TopBar(auth: auth, items: items, inset: _panelInset)),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(_panelInset, 12, _panelInset, 12),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!_expanded) ...[
+                          SizedBox(
+                            width: _sideMenuWidth,
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              child: SingleChildScrollView(
+                                child: _SideMenu(
+                                  groups: groups,
+                                  current: current,
+                                  openGroups: _openGroups,
+                                  onToggleGroup: _toggleGroup,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(
+                          child: _PortalPanel(
+                            title: title,
+                            onBack: isTopLevel ? null : () => _back(context, items, selected),
+                            expanded: _expanded,
+                            onToggleExpanded: () => setState(() => _expanded = !_expanded),
+                            child: widget.child,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     if (wide) {
       return Scaffold(
         body: Stack(
@@ -210,15 +287,7 @@ class _AppShellState extends State<AppShell> {
               top: _topBarHeight,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: _sideInset),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Trang chu tu co the thong tin o dau, khong can dong tieu de.
-                    if (widget.location != '/')
-                      _PageHeading(title: title, onBack: isTopLevel ? null : () => _back(context, items, selected)),
-                    Expanded(child: widget.child),
-                  ],
-                ),
+                child: widget.child,
               ),
             ),
             if (_menuOpen)
@@ -303,36 +372,166 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-/// Dong tieu de trang tren man hinh rong, can le theo vung noi dung.
-class _PageHeading extends StatelessWidget {
-  const _PageHeading({required this.title, this.onBack});
+/// Khung trang phu nhu trang "Phiếu thu tổng hợp" cua cong truong: nen trang, tieu de xanh
+/// dam co vach do, duong ke duoi tieu de, nut mo rong o goc.
+class _PortalPanel extends StatelessWidget {
+  const _PortalPanel({
+    required this.title,
+    required this.onBack,
+    required this.expanded,
+    required this.onToggleExpanded,
+    required this.child,
+  });
 
   final String title;
   final VoidCallback? onBack;
+  final bool expanded;
+  final VoidCallback onToggleExpanded;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: kContentMaxWidth + 32),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: Row(
-            children: [
-              if (onBack != null) ...[
-                IconButton(tooltip: 'Quay lại', icon: const BackButtonIcon(), onPressed: onBack, visualDensity: VisualDensity.compact),
-                const SizedBox(width: 4),
-              ],
-              Flexible(
-                child: Text(
-                  title,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    // The (Card) nam tren nen trang cua khung: them vien manh de con tach khoi nen.
+    final framed = theme.copyWith(
+      cardTheme: theme.cardTheme.copyWith(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4), side: BorderSide(color: colors.outlineVariant)),
+      ),
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(4)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              children: [
+                if (onBack != null) ...[
+                  IconButton(tooltip: 'Quay lại', icon: const BackButtonIcon(), onPressed: onBack, visualDensity: VisualDensity.compact),
+                  const SizedBox(width: 2),
+                ],
+                Container(width: 4, height: 24, color: colors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    title,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: dark ? const Color(0xFF7DB8F2) : AppColors.panelTitle,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                Tooltip(
+                  message: expanded ? 'Thu nhỏ (hiện menu)' : 'Mở rộng',
+                  child: Material(
+                    color: AppColors.panelExpand,
+                    borderRadius: BorderRadius.circular(3),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(3),
+                      onTap: onToggleExpanded,
+                      child: SizedBox(
+                        width: 34,
+                        height: 30,
+                        child: Icon(expanded ? Icons.close_fullscreen : Icons.open_in_full, size: 17, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, indent: 12, endIndent: 12, color: colors.outlineVariant),
+          Expanded(child: PortalPanelScope(child: Theme(data: framed, child: child))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Menu trai co dinh cua trang phu, theo menu trai cua cong truong: moi nhom la mot dong chu in
+/// hoa co icon va mui ten, bam de mo/thu cac muc ben trong.
+class _SideMenu extends StatelessWidget {
+  const _SideMenu({required this.groups, required this.current, required this.openGroups, required this.onToggleGroup});
+
+  final List<NavGroup> groups;
+  final NavItem? current;
+  final Set<String> openGroups;
+  final void Function(String title) onToggleGroup;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final ink = colors.onSurface.withValues(alpha: 0.78);
+    const headStyle = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, letterSpacing: 0.2);
+
+    Widget row({required IconData icon, required String label, required VoidCallback onTap, bool selected = false, Widget? trailing, double indent = 16}) {
+      final color = selected ? colors.primary : ink;
+      return Material(
+        color: selected ? colors.primary.withValues(alpha: 0.07) : Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            decoration: selected ? BoxDecoration(border: Border(left: BorderSide(color: colors.primary, width: 3))) : null,
+            padding: EdgeInsets.fromLTRB(selected ? indent - 3 : indent, 12, 12, 12),
+            child: Row(
+              children: [
+                Icon(icon, size: 19, color: color),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(label, style: headStyle.copyWith(color: color, fontWeight: selected ? FontWeight.w700 : null)),
+                ),
+                ?trailing,
+              ],
+            ),
           ),
         ),
+      );
+    }
+
+    final rows = <Widget>[];
+    for (final group in groups) {
+      if (group.title == null) {
+        for (final item in group.items) {
+          rows.add(row(icon: item.icon, label: item.label.toUpperCase(), selected: identical(item, current), onTap: () => context.go(item.path)));
+        }
+        continue;
+      }
+      final open = openGroups.contains(group.title);
+      rows.add(row(
+        icon: group.icon,
+        label: group.title!.toUpperCase(),
+        onTap: () => onToggleGroup(group.title!),
+        trailing: Icon(open ? Icons.expand_less : Icons.expand_more, size: 20, color: ink),
+      ));
+      if (open) {
+        for (final item in group.items) {
+          rows.add(row(
+            icon: item.icon,
+            label: item.label,
+            indent: 30,
+            selected: identical(item, current),
+            onTap: () => context.go(item.path),
+          ));
+        }
+      }
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(4)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: colors.outlineVariant),
+            rows[i],
+          ],
+        ],
       ),
     );
   }
@@ -429,10 +628,13 @@ class _SlideMenu extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.auth, required this.items});
+  const _TopBar({required this.auth, required this.items, this.inset = _sideInset + 16});
 
   final AuthController auth;
   final List<NavItem> items;
+
+  /// Le hai ben, khop voi le cua noi dung ben duoi de logo thang hang voi menu trai.
+  final double inset;
 
   @override
   Widget build(BuildContext context) {
@@ -442,7 +644,7 @@ class _TopBar extends StatelessWidget {
         color: colors.surface,
         boxShadow: const [BoxShadow(color: Color(0x33000000), offset: Offset(0, 1), blurRadius: 4)],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: _sideInset + 16),
+      padding: EdgeInsets.symmetric(horizontal: inset),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: kContentMaxWidth),

@@ -8,6 +8,8 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import '../../widgets/dashboard.dart';
+import '../../widgets/portal_table.dart';
 
 /// Bao cao chuyen can theo lop: thong ke tung SV, loc SV canh bao, xuat Excel.
 class ReportsPage extends StatefulWidget {
@@ -61,7 +63,6 @@ class _ReportsPageState extends State<ReportsPage> {
         }
         final clazz = classes.firstWhere((c) => c.id == _classId, orElse: () => classes.first);
         return PageBody(
-          maxWidth: 1100,
           children: [
             Wrap(
               spacing: 12,
@@ -103,43 +104,59 @@ class _ReportsPageState extends State<ReportsPage> {
               },
               builder: (context, rows, _) {
                 final visible = _onlyWarnings ? rows.where((r) => r.warning).toList() : rows;
-                if (visible.isEmpty) {
-                  return EmptyView(
-                    icon: Icons.insights_outlined,
-                    message: rows.isEmpty ? 'Lớp chưa có buổi điểm danh nào đã đóng.' : 'Không có sinh viên vượt ngưỡng vắng.',
-                  );
-                }
-                return Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: DataTable(
+                // So buoi da dong cua lop = so buoi nhieu nhat ma mot SV co ban ghi.
+                final sessions = rows.fold<int>(0, (m, r) => r.totalSessions > m ? r.totalSessions : m);
+                final records = rows.fold<int>(0, (sum, r) => sum + r.totalSessions);
+                final attended = rows.fold<int>(0, (sum, r) => sum + r.present + r.manual + r.late);
+                final warnings = rows.where((r) => r.warning).length;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ResponsiveGrid(
+                      minItemWidth: 200,
+                      maxColumns: 4,
+                      spacing: kCardGap,
+                      children: [
+                        DashTile(label: 'Sĩ số lớp', value: '${clazz.studentCount ?? rows.length}', icon: Icons.groups_outlined),
+                        DashTile(label: 'Buổi đã điểm danh', value: '$sessions', icon: Icons.event_available_outlined, tone: TileTone.blue),
+                        DashTile(
+                          label: 'Tỉ lệ có mặt (kể cả muộn)',
+                          value: records == 0 ? '—' : percent(attended / records),
+                          icon: Icons.fact_check_outlined,
+                          tone: TileTone.blue,
+                        ),
+                        DashTile(label: 'SV vượt ngưỡng vắng', value: '$warnings', icon: Icons.warning_amber_rounded, tone: TileTone.amber),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    PortalTable(
+                      emptyMessage: rows.isEmpty ? 'Lớp chưa có buổi điểm danh nào đã đóng.' : 'Không có sinh viên vượt ngưỡng vắng.',
+                      rowColor: (i) => visible[i].warning ? AppColors.danger.withValues(alpha: 0.07) : null,
                       columns: const [
-                        DataColumn(label: Text('MSSV')),
-                        DataColumn(label: Text('Họ tên')),
-                        DataColumn(label: Text('Có mặt'), numeric: true),
-                        DataColumn(label: Text('Muộn'), numeric: true),
-                        DataColumn(label: Text('Vắng'), numeric: true),
-                        DataColumn(label: Text('Có phép'), numeric: true),
-                        DataColumn(label: Text('% vắng'), numeric: true),
+                        PortalColumn('MSSV', width: 130),
+                        PortalColumn('Họ tên', flex: 2, minWidth: 200),
+                        PortalColumn.number('Có mặt', width: 80),
+                        PortalColumn.number('Muộn', width: 72),
+                        PortalColumn.number('Vắng', width: 72),
+                        PortalColumn.number('Có phép', width: 84),
+                        PortalColumn.number('% vắng', width: 86),
+                        PortalColumn.center('Cảnh báo', width: 120),
                       ],
                       rows: [
                         for (final r in visible)
-                          DataRow(
-                            color: r.warning ? WidgetStatePropertyAll(AppColors.danger.withValues(alpha: 0.08)) : null,
-                            cells: [
-                              DataCell(Text(r.studentCode)),
-                              DataCell(Text(r.fullName)),
-                              DataCell(Text('${r.present + r.manual}')),
-                              DataCell(Text('${r.late}')),
-                              DataCell(Text('${r.absent}')),
-                              DataCell(Text('${r.excused}')),
-                              DataCell(Text(percent(r.absentRatio), style: TextStyle(color: r.warning ? AppColors.danger : null, fontWeight: FontWeight.w600))),
-                            ],
-                          ),
+                          [
+                            CellText(r.studentCode),
+                            CellText(r.fullName, bold: true),
+                            Text('${r.present + r.manual}'),
+                            Text('${r.late}'),
+                            Text('${r.absent}'),
+                            Text('${r.excused}'),
+                            Text(percent(r.absentRatio), style: TextStyle(color: r.warning ? AppColors.danger : null, fontWeight: FontWeight.w600)),
+                            r.warning ? const StatusChip(label: 'Vượt ngưỡng', color: AppColors.danger) : const Text('—'),
+                          ],
                       ],
                     ),
-                  ),
+                  ],
                 );
               },
             ),

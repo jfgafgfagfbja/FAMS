@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/paged_list.dart';
+import '../../widgets/portal_table.dart';
 
 /// Nhom thao tac de loc (tien to cua cot action o backend/app/services/audit.py).
 const _groups = <(String?, String)>[
@@ -121,9 +122,9 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Text(role == Roles.facultyLeader
-              ? 'Các thao tác trên dữ liệu của Khoa: ai làm, lúc nào, thay đổi gì.'
-              : 'Mọi thao tác quản lý và đăng nhập trên hệ thống: ai làm, lúc nào, thay đổi gì.'),
+          child: InfoNote.text(role == Roles.facultyLeader
+              ? 'Các thao tác trên dữ liệu của Khoa: ai làm, lúc nào, thay đổi gì. Chọn dòng để xem chi tiết.'
+              : 'Mọi thao tác quản lý và đăng nhập trên hệ thống: ai làm, lúc nào, thay đổi gì. Chọn dòng để xem chi tiết.'),
         ),
         PagedList<AuditLogEntry>(
           filterKey: (_group, _success, _days),
@@ -164,20 +165,23 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
               onChanged: (v) => setState(() => _days = v),
             ),
           ],
-          itemBuilder: (context, e, reload) => ListTile(
-            onTap: () => _showDetail(context, e),
-            leading: CircleAvatar(
-              backgroundColor: (e.success ? AppColors.success : AppColors.danger).withValues(alpha: 0.12),
-              child: Icon(e.success ? Icons.check : Icons.block,
-                  color: e.success ? AppColors.success : AppColors.danger, size: 20),
-            ),
-            title: Text([auditActionLabel(e.action), if (e.targetLabel != null) e.targetLabel!].join(' · ')),
-            subtitle: Text([
-              fmtDateTime(e.createdAt),
-              _actor(e),
-            ].join(' · ')),
-            trailing: const Icon(Icons.chevron_right),
-          ),
+          onRowTap: (e, _) => _showDetail(context, e),
+          columns: const [
+            PortalColumn.center('Thời gian', width: 150),
+            PortalColumn('Người thao tác', flex: 2, minWidth: 220),
+            PortalColumn('Hành động', flex: 1.6, minWidth: 170),
+            PortalColumn('Đối tượng', flex: 1.6, minWidth: 150),
+            PortalColumn.center('Kết quả', width: 120),
+          ],
+          cells: (context, e, reload) => [
+            Text(fmtDateTime(e.createdAt), textAlign: TextAlign.center),
+            CellText(_actor(e)),
+            CellText(auditActionLabel(e.action), bold: true),
+            CellText(e.targetLabel),
+            e.success
+                ? const StatusChip(label: 'Thành công', color: AppColors.success, icon: Icons.check)
+                : const StatusChip(label: 'Thất bại', color: AppColors.danger, icon: Icons.block),
+          ],
         ),
       ],
     );

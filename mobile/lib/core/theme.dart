@@ -20,6 +20,9 @@ class AppColors {
   static const tileBlueBackground = Color(0xFFE0FBFF);
   static const tileAmber = Color(0xFFFF9205);
   static const tileAmberBackground = Color(0xFFFFF2D4);
+  // Khung trang phu: tieu de xanh dam co vach do, nut mo rong xanh (trang "Phiếu thu tổng hợp").
+  static const panelTitle = Color(0xFF2B78C2);
+  static const panelExpand = Color(0xFF26A0EA);
 
   // Trang dang nhap theo trang dang nhap cong thong tin sinh vien cua truong.
   static const schoolBlue = Color(0xFF0B5CC2);

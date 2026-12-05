@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/roles.dart';
+import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/form_dialog.dart';
 import '../../widgets/paged_list.dart';
+import '../../widgets/portal_table.dart';
 import '../../widgets/pickers.dart';
 import '../../widgets/reset_password.dart';
 
@@ -94,30 +96,46 @@ class _StaffPageState extends State<StaffPage> {
               label: const Text('Thêm cán bộ'),
             ),
           ],
-          itemBuilder: (context, s, reload) => ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.badge_outlined)),
-            title: Text(s.fullName),
-            subtitle: Text([s.email, s.unitName, Roles.label(s.role), if (s.position.isNotEmpty) s.position].join(' · ')),
-            trailing: PopupMenuButton<String>(
-              onSelected: (value) async {
-                if (value == 'edit') {
+          columns: const [
+            PortalColumn('Họ tên', flex: 2, minWidth: 170),
+            PortalColumn('Email', flex: 2, minWidth: 190),
+            PortalColumn('Đơn vị', flex: 2, minWidth: 160),
+            PortalColumn('Vai trò', flex: 1.5, minWidth: 150),
+            PortalColumn('Chức vụ', flex: 1.2, minWidth: 110),
+            PortalColumn.center('Thao tác', width: 120),
+          ],
+          cells: (context, s, reload) => [
+            CellText(s.fullName, bold: true),
+            CellText(s.email),
+            CellText(s.unitName),
+            CellText(Roles.label(s.role)),
+            CellText(s.position),
+            CellActions([
+              CellAction(
+                icon: Icons.edit_outlined,
+                tooltip: 'Sửa',
+                onPressed: () async {
                   if (await _edit(context, staff: s)) reload();
-                } else if (value == 'password') {
-                  await resetPassword(context, name: s.fullName, path: '/staff/${s.id}/reset-password');
-                } else {
+                },
+              ),
+              CellAction(
+                icon: Icons.lock_reset,
+                tooltip: 'Đặt lại mật khẩu',
+                onPressed: () => resetPassword(context, name: s.fullName, path: '/staff/${s.id}/reset-password'),
+              ),
+              CellAction(
+                icon: Icons.delete_outline,
+                tooltip: 'Xóa',
+                color: AppColors.danger,
+                onPressed: () async {
                   final ok = await confirmDialog(context, title: 'Xóa cán bộ?', message: 'Xóa tài khoản ${s.fullName}?', confirmLabel: 'Xóa', destructive: true);
                   if (ok && context.mounted && await runAction(context, () => api.delete('/staff/${s.id}'), success: 'Đã xóa')) {
                     reload();
                   }
-                }
-              },
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'edit', child: Text('Sửa')),
-                PopupMenuItem(value: 'password', child: Text('Đặt lại mật khẩu')),
-                PopupMenuItem(value: 'delete', child: Text('Xóa')),
-              ],
-            ),
-          ),
+                },
+              ),
+            ]),
+          ],
         ),
       ],
     );

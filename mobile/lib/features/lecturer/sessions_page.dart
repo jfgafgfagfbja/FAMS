@@ -8,6 +8,7 @@ import '../../core/formatters.dart';
 import '../../core/roles.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import '../../widgets/portal_table.dart';
 
 /// Danh sach phien diem danh trong pham vi xem (GV: lop minh day, Khoa: lop Khoa quan ly).
 class SessionsPage extends StatefulWidget {
@@ -45,39 +46,38 @@ class _SessionsPageState extends State<SessionsPage> {
       onSelectionChanged: (value) => setState(() => _status = value.first),
     );
 
-    Widget list(List<SessionDetail> sessions) => sessions.isEmpty
-        ? const EmptyView(icon: Icons.how_to_reg_outlined, message: 'Chưa có phiên điểm danh nào.')
-        : Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (var i = 0; i < sessions.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
-                  ListTile(
-                    onTap: () {
-                      final s = sessions[i];
-                      context.push(s.isOpen && perms.operateAttendance ? '/sessions/${s.id}/scan' : '/sessions/${s.id}');
-                    },
-                    leading: CircleAvatar(
-                      backgroundColor: statusColor(sessions[i].status).withValues(alpha: 0.12),
-                      foregroundColor: statusColor(sessions[i].status),
-                      child: Icon(sessions[i].isOpen ? Icons.videocam_outlined : Icons.task_alt),
-                    ),
-                    title: Text('${sessions[i].classCode} — ${sessions[i].subjectName}'),
-                    subtitle: Text(
-                      '${weekdayLabel(sessions[i].sessionDate.weekday - 1)} ${fmtDate(sessions[i].sessionDate)} · '
-                      '${hhmm(sessions[i].startTime)}–${hhmm(sessions[i].endTime)} · ${roomLabel(sessions[i].room)}'
-                      '${sessions[i].lecturerName != null && !perms.operateAttendance ? ' · ${sessions[i].lecturerName}' : ''}',
-                    ),
-                    trailing: StatusChip(
-                      label: sessions[i].isOpen ? 'Đang mở' : 'Đã đóng',
-                      color: sessions[i].isOpen ? statusColor('open') : statusColor(null),
-                    ),
-                  ),
-                ],
+    void open(SessionDetail s) =>
+        context.push(s.isOpen && perms.operateAttendance ? '/sessions/${s.id}/scan' : '/sessions/${s.id}');
+
+    Widget list(List<SessionDetail> sessions) => PortalTable(
+          emptyMessage: 'Chưa có phiên điểm danh nào.',
+          onRowTap: (i) => open(sessions[i]),
+          columns: const [
+            PortalColumn('Mã lớp', width: 110),
+            PortalColumn('Môn học', flex: 2, minWidth: 160),
+            PortalColumn.center('Ngày', width: 110),
+            PortalColumn.center('Giờ học', width: 112),
+            PortalColumn('Phòng', flex: 1.2, minWidth: 100),
+            PortalColumn('Giảng viên', flex: 1.6, minWidth: 140),
+            PortalColumn.center('Trạng thái', width: 116),
+          ],
+          rows: [
+            for (final s in sessions)
+              [
+                CellText(s.classCode, bold: true),
+                CellText(s.subjectName),
+                Text('${weekdayLabel(s.sessionDate.weekday - 1)}\n${fmtDate(s.sessionDate)}', textAlign: TextAlign.center),
+                Text('${hhmm(s.startTime)} – ${hhmm(s.endTime)}'),
+                CellText(roomLabel(s.room)),
+                CellText(s.lecturerName),
+                StatusChip(
+                  label: s.isOpen ? 'Đang mở' : 'Đã đóng',
+                  color: s.isOpen ? statusColor('open') : statusColor(null),
+                  icon: s.isOpen ? Icons.videocam_outlined : Icons.task_alt,
+                ),
               ],
-            ),
-          );
+          ],
+        );
 
     return AsyncLoader<List<SessionDetail>>(
       loadKey: _status,
