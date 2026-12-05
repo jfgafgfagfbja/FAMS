@@ -1,10 +1,10 @@
 {
-  "ngay_quet": "12/11/2026",
+  "ngay_quet": "05/12/2026",
   "git": {
-    "commit": "b099462",
+    "commit": "5d554c1",
     "nhanh": "feature/flutter-phan-quyen",
-    "so_commit": "31",
-    "ngay_commit": "05/11/2026"
+    "so_commit": "36",
+    "ngay_commit": "05/12/2026"
   },
   "api": [
     {
@@ -575,7 +575,7 @@
     "loc-pham-vi-sinh-vien.py": "d41f3d1d89"
   },
   "dong_python": 6649,
-  "dong_dart": 11190,
+  "dong_dart": 11648,
   "dong_test": 4096,
   "phien_ban_dong_y": "2026-10"
 }

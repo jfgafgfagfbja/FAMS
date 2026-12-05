@@ -30,6 +30,7 @@ Thư viện thị giác & InsightFace \code{buffalo\_l}, OpenCV, ONNX Runtime b�
 Đóng gói & Docker Compose ba dịch vụ: cơ sở dữ liệu, máy chủ, giao diện \\
 Kiểm thử & pytest chạy trên PostgreSQL thật; \code{flutter test} cho ứng dụng \\
 Máy thử nghiệm & Intel Core i5-1135G7 (4 nhân, 8 luồng), RAM 16\,GB, không dùng GPU \\
+Máy chủ triển khai & AWS EC2 \code{t3.small} (2 vCPU, RAM 2\,GB), Ubuntu 26.04, Docker; ra Internet qua Tailscale Funnel \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -57,6 +58,7 @@ OpenCV & Giải mã ảnh, cắt vùng khuôn mặt, đo độ sáng và độ n
 ONNX Runtime & Chạy các mô hình trên CPU \\
 Gói Flutter & Dio gọi API và tự làm mới token; go\_router định tuyến và chặn trang theo vai trò; provider giữ trạng thái đăng nhập; camera, geolocator, fl\_chart cho camera, định vị và biểu đồ \\
 Máy thử nghiệm & Windows 11, Python 3.10, ONNX Runtime 1.20 bản CPU; mọi số đo ở Chương~\ref{ch:ketqua} lấy trên máy này \\
+Máy chủ triển khai & Chạy liên tục bản công khai để hội đồng dùng thử; cấu hình ở \code{deploy/may-chu}, chi tiết ở Mục~\ref{sec:bancongkhai} \\
 \end{xltabular}}
 
 Không cần GPU. Toàn bộ mô hình chạy qua ONNX Runtime trên CPU, đây là ràng
@@ -364,3 +366,40 @@ Hai lưu ý khi triển khai thật. Thứ nhất, cổng của cơ sở dữ li
 chỉ mở trên máy cục bộ, người dùng đi vào qua nginx. Thứ hai, trình duyệt chỉ
 cho phép truy cập camera trên HTTPS hoặc \code{localhost}, nên bản triển khai
 thật bắt buộc phải có chứng chỉ HTTPS.
+
+\subsection{Bản chạy công khai trên máy chủ đám mây}
+\label{sec:bancongkhai}
+
+Để hội đồng và giảng viên dùng thử bất cứ lúc nào mà không phụ thuộc vào máy
+cá nhân của người làm đồ án, FAMS được triển khai lên một máy ảo AWS EC2 loại
+\code{t3.small} (2 vCPU, RAM 2\,GB, Ubuntu 26.04), chạy liên tục từ ngày
+04/12/2026 tại địa chỉ \url{https://fams.tail313000.ts.net}. Cấu hình và hướng
+dẫn dựng lại nằm trong thư mục \code{deploy/may-chu}. Bản này khác bản Docker
+Compose đầy đủ ở bốn điểm:
+
+\begin{itemize}
+  \item \textbf{Hai dịch vụ thay vì ba.} Máy chủ ứng dụng chạy ở chế độ một
+        cổng (\code{backend/single\_port.py}): cùng một tiến trình phục vụ cả
+        giao diện Flutter Web đã build sẵn lẫn API, nên không cần nginx. Giao
+        diện được build trên máy có Flutter rồi chép lên, vì biên dịch Flutter
+        Web trên máy 2\,GB RAM rất nặng.
+  \item \textbf{HTTPS không cần tên miền riêng.} Tailscale Funnel cấp một tên
+        miền con của \code{ts.net} kèm chứng chỉ HTTPS và chuyển tiếp vào cổng
+        của ứng dụng, vốn chỉ nghe trên \code{127.0.0.1}. Nhờ đó camera dùng
+        được trên trình duyệt mà máy chủ không phải mở cổng 80 hay 443; cổng
+        duy nhất mở ra ngoài là SSH để quản trị.
+  \item \textbf{Thêm bộ nhớ hoán đổi.} Đo trên máy thử nghiệm, tiến trình máy
+        chủ chiếm khoảng 0,7\,GB khi đang chạy và lên tới khoảng 1,3\,GB lúc nạp
+        mô hình nhận diện. Cộng thêm cơ sở dữ liệu và hệ điều hành thì sát giới
+        hạn 2\,GB, nên máy được thêm 4\,GB bộ nhớ hoán đổi để tiến trình không
+        bị hệ điều hành dừng giữa chừng.
+  \item \textbf{Tự phục hồi.} Các dịch vụ được đặt chế độ tự khởi động lại, và
+        cấu hình Funnel được Tailscale ghi nhớ, nên máy chủ khởi động lại thì
+        đường link tự hoạt động trở lại.
+\end{itemize}
+
+Đo bằng cùng công cụ ở Mục~\ref{sec:hieunang}, lặp 30 lần trên cùng ảnh nhóm
+vào ngày 05/12/2026, khung \HnSoMat{} khuôn mặt trên máy chủ mất trung vị
+2906\,ms, gấp khoảng hai lần con số \HnNhieuMat\,ms của máy thử nghiệm, do
+máy chủ chỉ có 2 vCPU. Tốc độ này đủ cho trình diễn và cho sinh viên tự điểm
+danh từng người, nhưng quét một khung đông người sẽ chậm hơn rõ rệt.

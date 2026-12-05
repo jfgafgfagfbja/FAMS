@@ -244,7 +244,8 @@ QR được đổi sang dạng đường link. Lớp chống giả mạo cũng g
 tự: kiểm thử dùng mô hình giả nên đều đạt, trong khi mô hình thật lại chấm ảnh
 người thật là giả mạo vì mã nguồn chia điểm ảnh cho 255, khác với cách mô hình
 được huấn luyện \cite{Minivision2020Silent}. Lỗi chỉ lộ ra khi chạy với tệp mô
-hình và ảnh thật.
+hình và ảnh thật. Sau khi sửa, một ca kiểm thử được thêm để giữ cố định thang
+đo của dữ liệu đưa vào mô hình, để lỗi này không quay lại.
 
 \textbf{Ràng buộc nên đặt ở tầng thấp nhất có thể.} Những quy tắc như mỗi lịch
 học chỉ có một phiên trong ngày được đặt thành ràng buộc của cơ sở dữ liệu, nên
@@ -276,9 +277,10 @@ lại thứ đã chạy đúng.
   \item \textbf{Bộ đếm xác nhận đa khung hình không bền vững.} Bộ đếm nằm
         trong bộ nhớ tiến trình, nên khởi động lại máy chủ giữa giờ sẽ khiến
         các phiên đang mở phải nhận diện lại từ đầu.
-  \item \textbf{Chưa chạy thử ở quy mô thật.} Hệ thống mới chạy trên máy phát
-        triển và dữ liệu mẫu, chưa qua thử nghiệm với nhiều lớp học đồng thời
-        trên hạ tầng của nhà trường.
+  \item \textbf{Chưa chạy thử ở quy mô thật.} Bản công khai đã chạy liên tục
+        trên một máy chủ đám mây nhỏ (Mục~\ref{sec:bancongkhai}) nhưng với dữ
+        liệu mẫu; hệ thống chưa qua thử nghiệm với nhiều lớp học đồng thời trên
+        hạ tầng của nhà trường.
 \end{enumerate}
 
 \section{Kết luận}
