@@ -73,17 +73,19 @@ SlotStyle slotStyle(WeekSlot slot, String role) {
 }
 
 /// Lich hoc/day theo tuan: SV tu diem danh, GV mo phien/vao phien, phong ban xem ket qua.
-/// Man hinh rong: bang tuan (cot = ngay, hang = ca) nhu cong thong tin cua truong.
-/// Man hinh hep: danh sach theo ngay.
+/// Bang tuan (cot = ngay, hang = ca) nhu cong thong tin cua truong, tren moi man hinh.
+/// Man hinh hep (dien thoai) cuon ngang thay vi doi sang danh sach.
 class WeekSchedulePage extends StatefulWidget {
   const WeekSchedulePage({super.key});
 
-  /// Noi dung rong tu muc nay tro len thi hien dang bang tuan.
+  /// Noi dung hep hon muc nay thi bang giu do rong toi thieu va cuon ngang.
   static const gridBreakpoint = 860.0;
 
   @override
   State<WeekSchedulePage> createState() => _WeekSchedulePageState();
 }
+
+const _cardPadding = 12.0;
 
 class _WeekSchedulePageState extends State<WeekSchedulePage> {
   DateTime _picked = dateOnly(DateTime.now());
@@ -230,69 +232,37 @@ class _WeekSchedulePageState extends State<WeekSchedulePage> {
           children: [
             _toolbar(slots, days),
             const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth >= WeekSchedulePage.gridBreakpoint) {
-                  return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _WeekGrid(
-                            days: days,
-                            slots: slots,
-                            role: role,
-                            today: today,
-                            openingScheduleId: _opening,
-                            onOpenSession: _openSession,
-                          ),
-                          if (slots.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 10),
-                              child: Text(emptyMessage, style: const TextStyle(color: AppColors.muted)),
-                            ),
-                          const SizedBox(height: 14),
-                          _Legend(role: role),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-                if (slots.isEmpty) return EmptyView(icon: Icons.calendar_today_outlined, message: emptyMessage);
-                return Column(
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(_cardPadding),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final day in days)
-                      if (slots.any((s) => dateOnly(s.date) == day)) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
-                          child: Text(
-                            '${weekdayLabel(day.weekday - 1)}, ${fmtDate(day)}${day == today ? ' · Hôm nay' : ''}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: day == today ? Theme.of(context).colorScheme.primary : null,
-                            ),
-                          ),
-                        ),
-                        Card(
-                          child: Column(
-                            children: [
-                              for (final slot in slots.where((s) => dateOnly(s.date) == day))
-                                _SlotTile(
-                                  slot: slot,
-                                  role: role,
-                                  isToday: day == today,
-                                  opening: _opening == slot.scheduleId,
-                                  onOpenSession: () => _openSession(slot),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final grid = _WeekGrid(
+                          days: days,
+                          slots: slots,
+                          role: role,
+                          today: today,
+                          openingScheduleId: _opening,
+                          onOpenSession: _openSession,
+                        );
+                        if (constraints.maxWidth >= _ScrollableGrid.width) return grid;
+                        // Key theo ngay dang chon: doi tuan/bam "Hiện tại" thi cuon lai toi cot do.
+                        return _ScrollableGrid(key: ValueKey(_picked), focusDay: _picked.weekday - 1, child: grid);
+                      },
+                    ),
+                    if (slots.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(emptyMessage, style: const TextStyle(color: AppColors.muted)),
+                      ),
+                    const SizedBox(height: 14),
+                    _Legend(role: role),
                   ],
-                );
-              },
+                ),
+              ),
             ),
           ],
         );
@@ -309,8 +279,8 @@ String selfCheckinTitle(WeekSlot slot) {
   return '${slot.classCode} — ${slot.subjectName} · ${roomLabel(slot.room)}$area';
 }
 
-/// Nut hanh dong cua mot buoi: SV tu diem danh; GV mo phien, vao phien; phong ban xem ket qua.
-/// compact: ban nho dat trong the cua bang tuan.
+/// Nut hanh dong cua mot buoi (ban nho, dat trong the cua bang tuan): SV tu diem danh; GV mo
+/// phien, vao phien; phong ban xem ket qua.
 Widget? slotAction(
   BuildContext context, {
   required WeekSlot slot,
@@ -318,21 +288,16 @@ Widget? slotAction(
   required bool isToday,
   required bool opening,
   required VoidCallback onOpenSession,
-  bool compact = false,
 }) {
-  final small = compact
-      ? const ButtonStyle(
-          visualDensity: VisualDensity.compact,
-          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
-          minimumSize: WidgetStatePropertyAll(Size(0, 32)),
-        )
-      : null;
+  const small = ButtonStyle(
+    visualDensity: VisualDensity.compact,
+    padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
+    minimumSize: WidgetStatePropertyAll(Size(0, 32)),
+  );
 
   if (role == Roles.student) {
     if (slot.myStatus != null) {
-      return compact
-          ? Text(attendanceStatusLabel(slot.myStatus), style: const TextStyle(fontWeight: FontWeight.w800))
-          : StatusChip.attendance(slot.myStatus);
+      return Text(attendanceStatusLabel(slot.myStatus), style: const TextStyle(fontWeight: FontWeight.w800));
     }
     if (isToday && slot.sessionStatus == 'open') {
       return FilledButton.icon(
@@ -356,9 +321,7 @@ Widget? slotAction(
   }
   if (slot.sessionStatus == 'closed') {
     return OutlinedButton(
-      style: compact
-          ? small!.copyWith(backgroundColor: const WidgetStatePropertyAll(Colors.white))
-          : null,
+      style: small.copyWith(backgroundColor: const WidgetStatePropertyAll(Colors.white)),
       onPressed: () => context.push('/sessions/${slot.sessionId}'),
       child: Text('${slot.presentCount ?? 0}/${slot.totalCount ?? 0} có mặt'),
     );
@@ -394,6 +357,7 @@ class _WeekGrid extends StatelessWidget {
   final int? openingScheduleId;
   final void Function(WeekSlot slot) onOpenSession;
 
+  static const shiftColumnWidth = 78.0;
   static const _line = Color(0xFFDDE3EA);
   static const _shiftBackground = Color(0xFFFFFBD6);
   static const _todayBackground = Color(0xFFF2F8FF);
@@ -421,7 +385,7 @@ class _WeekGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return Table(
       border: TableBorder.all(color: _line),
-      columnWidths: const {0: FixedColumnWidth(78)},
+      columnWidths: const {0: FixedColumnWidth(shiftColumnWidth)},
       defaultColumnWidth: const FlexColumnWidth(),
       defaultVerticalAlignment: TableCellVerticalAlignment.top,
       children: [
@@ -510,7 +474,6 @@ class _SlotCard extends StatelessWidget {
       isToday: isToday,
       opening: opening,
       onOpenSession: onOpenSession,
-      compact: true,
     );
     return Container(
       padding: const EdgeInsets.all(8),
@@ -573,47 +536,56 @@ class _Legend extends StatelessWidget {
   }
 }
 
-class _SlotTile extends StatelessWidget {
-  const _SlotTile({
-    required this.slot,
-    required this.role,
-    required this.isToday,
-    required this.opening,
-    required this.onOpenSession,
-  });
+/// Bang tuan tren man hinh hep (dien thoai): giu do rong toi thieu nhu tren may tinh va cuon
+/// ngang, thay vi ep 7 cot vao ~350px. Mo len thi cuon toi cot ngay dang chon (mac dinh hom
+/// nay) de khong phai vuot tim buoi hoc cua ngay do.
+class _ScrollableGrid extends StatefulWidget {
+  const _ScrollableGrid({super.key, required this.focusDay, required this.child});
 
-  final WeekSlot slot;
-  final String role;
-  final bool isToday;
-  final bool opening;
-  final VoidCallback onOpenSession;
+  /// Do rong bang nho nhat van con doc duoc: bang tren may tinh o dung muc gridBreakpoint.
+  static const width = WeekSchedulePage.gridBreakpoint - 2 * _cardPadding;
+
+  /// Cot ngay can hien khi mo: 0 = Thu 2 ... 6 = Chu nhat.
+  final int focusDay;
+  final Widget child;
+
+  @override
+  State<_ScrollableGrid> createState() => _ScrollableGridState();
+}
+
+class _ScrollableGridState extends State<_ScrollableGrid> {
+  final _controller = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) return;
+      // Dat cot ngay can xem ngay sau vi tri cot "Ca hoc": van thay mot phan ngay truoc va
+      // ngay sau de biet la cuon duoc.
+      final column = (_ScrollableGrid.width - _WeekGrid.shiftColumnWidth) / 7;
+      _controller.jumpTo((widget.focusDay * column).clamp(0.0, _controller.position.maxScrollExtent));
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: SizedBox(
-        width: 54,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(hhmm(slot.startTime), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(hhmm(slot.endTime), maxLines: 1, style: const TextStyle(fontSize: 12)),
-          ],
-        ),
-      ),
-      title: Text('${slot.classCode} — ${slot.subjectName}'),
-      subtitle: Text([
-        roomLabel(slot.room),
-        ?slot.locationName,
-        if (slot.lecturerName != null) 'GV: ${slot.lecturerName}',
-      ].join(' · ')),
-      trailing: slotAction(
-        context,
-        slot: slot,
-        role: role,
-        isToday: isToday,
-        opening: opening,
-        onOpenSession: onOpenSession,
+    // Thanh cuon luon hien: bao cho nguoi dung biet bang con cot o hai ben, va de keo bang
+    // chuot khi cua so trinh duyet tren may tinh bi thu hep.
+    return Scrollbar(
+      controller: _controller,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _controller,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(bottom: 12),
+        child: SizedBox(width: _ScrollableGrid.width, child: widget.child),
       ),
     );
   }

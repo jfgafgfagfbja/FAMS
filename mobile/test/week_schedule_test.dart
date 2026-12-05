@@ -2,7 +2,6 @@ import 'package:fams_app/core/formatters.dart';
 import 'package:fams_app/core/roles.dart';
 import 'package:fams_app/features/schedule/week_schedule_page.dart';
 import 'package:fams_app/models/models.dart';
-import 'package:fams_app/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -123,11 +122,19 @@ void main() {
     expect(find.text('Chưa mở phiên'), findsOneWidget);
   });
 
-  testWidgets('dien thoai: danh sach theo ngay, khong co bang', (tester) async {
+  testWidgets('dien thoai: cung bang tuan nhu may tinh, cuon ngang, mo len thay ngay cot hom nay', (tester) async {
     await _openSchedule(tester, Roles.student, _phone);
-    expect(find.byType(Table), findsNothing);
-    expect(find.byType(WeekSchedulePage), findsOneWidget);
-    expect(find.textContaining('GV: Trần Mạnh Huy'), findsWidgets);
-    expect(find.byType(StatusChip), findsNWidgets(2));
+
+    expect(find.byType(Table), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is SingleChildScrollView && w.scrollDirection == Axis.horizontal),
+        findsOneWidget);
+    expect(find.text('GV: Trần Mạnh Huy'), findsNWidgets(3));
+    expect(find.text('Đang mở điểm danh'), findsOneWidget); // chu thich mau
+
+    // Buoi hom nay nam trong man hinh va bam duoc ngay, du hom nay la thu may trong tuan.
+    final todayCard = tester.getRect(find.text('Phát triển ứng dụng web'));
+    expect(todayCard.left, greaterThanOrEqualTo(0));
+    expect(todayCard.right, lessThanOrEqualTo(_phone.width));
+    expect(find.text('Tự điểm danh').hitTestable(), findsOneWidget);
   });
 }
