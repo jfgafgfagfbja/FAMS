@@ -1,0 +1,524 @@
+% =====================================================================
+%  NỘI DUNG SLIDE BẢO VỆ
+%
+%  File này chứa toàn bộ các trang slide. Hai file nạp nó vào:
+%    slide.tex            -> bản chiếu khi bảo vệ
+%    slide-kich-ban.tex   -> bản kịch bản nói, cầm theo khi tập
+%
+%  Mỗi trang có một lệnh \kichban{thời lượng}{ý chính}{lời nói}. Phần đó
+%  KHÔNG hiện trên bản chiếu, chỉ hiện ở bản kịch bản.
+% =====================================================================
+
+\slidebia{HỆ THỐNG QUẢN LÝ SINH VIÊN TÍCH HỢP\\ĐIỂM DANH BẰNG NHẬN DIỆN KHUÔN MẶT}
+
+\loinoi{1}
+
+% ---------------------------------------------------------------------
+\begin{frame}{Nội dung trình bày}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}
+        \item Bài toán và mục tiêu
+        \item Cơ sở lý thuyết
+        \item Thiết kế hệ thống
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}
+        \setcounter{enumi}{3}
+        \item Chống gian lận và bảo vệ dữ liệu
+        \item Kết quả và demo
+        \item Hạn chế, hướng phát triển
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}
+    \solon{\FsoEndpoint}{endpoint} \hfill
+    \solon{\FsoBang}{bảng dữ liệu} \hfill
+    \solon{\FsoTest}{ca kiểm thử}
+  \end{center}
+\end{frame}
+
+\loinoi{2}
+
+% =====================================================================
+\section{Bài toán và mục tiêu}
+
+\begin{frame}{Điểm danh thủ công: ba vấn đề}
+  \begin{columns}[T]
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Tốn thời gian}
+        5--10 phút mỗi tiết để gọi tên hoặc chuyền tờ ký.
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Không xác thực}
+        Ký thay, dạ thay. Không để lại bằng chứng kiểm chứng được.
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Tổng hợp quá muộn}
+        Cuối kỳ mới biết ai vắng quá tỉ lệ, khi đã mất quyền thi.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}
+    \small\color{gray700}
+    Khuôn mặt luôn mang theo người, không cần phát thẻ, một khung hình
+    nhận được nhiều người cùng lúc.
+  \end{center}
+\end{frame}
+
+\loinoi{3}
+
+\begin{frame}{Năm mục tiêu của đồ án}
+  \begin{enumerate}
+    \item Quy trình nhận diện hoàn chỉnh, chạy được trên máy chủ \textbf{không GPU}.
+    \item Chống ba kiểu gian lận: ảnh in, nhận nhầm, điểm danh từ xa.
+    \item Số hoá trọn vẹn nghiệp vụ chuyên cần, có lưu vết mọi lần sửa.
+    \item Phân quyền đúng cơ cấu tổ chức của trường, \FsoVaiTro{} vai trò.
+    \item Một mã nguồn cho Web, Android, iOS, kèm bộ kiểm thử tự động.
+  \end{enumerate}
+  \vfill
+  {\small\color{gray500}Toàn bộ mục tiêu được đối chiếu lại ở phần Kết quả.}
+\end{frame}
+
+\loinoi{4}
+
+% =====================================================================
+\section{Cơ sở lý thuyết}
+
+\begin{frame}{Bốn bước của quy trình nhận diện}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.85, transform shape,
+                      node distance=0.5cm and 0.5cm,
+                      every node/.append style={align=center}]
+    \node (anh)   [objbox] {Khung hình};
+    \node (detect)[process, right=of anh]    {Phát hiện\\ SCRFD};
+    \node (align) [process, right=of detect] {Căn chỉnh\\ 5 điểm mốc};
+    \node (embed) [process, right=of align]  {ArcFace\\ \FchieuVector{} chiều};
+    \node (match) [decision, right=of embed] {Cosine\\ $\geq \FnguongNhanDien$?};
+    \node (out)   [startstop, right=of match] {Danh tính};
+    \draw [flowarr] (anh) -- (detect);
+    \draw [flowarr] (detect) -- (align);
+    \draw [flowarr] (align) -- (embed);
+    \draw [flowarr] (embed) -- (match);
+    \draw [flowarr] (match) -- (out);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.25cm}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}>{\bfseries}p{2.6cm} X@{}}
+    SCRFD & mô hình dò xem trong khung hình có khuôn mặt nào, nằm ở đâu \\
+    5 điểm mốc & hai mắt, mũi, hai khoé miệng; dùng để xoay mặt về đúng tư thế \\
+    ArcFace & biến mỗi khuôn mặt thành một dãy \FchieuVector{} con số \\
+    Cosine & độ giống giữa hai dãy số, từ 0 đến 1; từ \FnguongNhanDien{} trở lên mới coi là một người \\
+  \end{tabularx}}
+  \vspace{0.2cm}
+  {\small Máy \textbf{không học thuộc} từng sinh viên. Nó học cách biến khuôn
+  mặt thành số, sao cho hai ảnh của cùng một người cho hai dãy số gần nhau.
+  Nhờ vậy thêm sinh viên mới chỉ cần \textbf{một ảnh}.}
+\end{frame}
+
+\loinoi{5}
+
+\begin{frame}{ArcFace: dạy máy phân biệt khuôn mặt}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      {\small Khi huấn luyện, ArcFace cộng thêm một \textbf{góc phạt} $m$ vào
+      góc giữa ảnh và tâm của đúng người mà ảnh đó thuộc về. Muốn vẫn trả lời
+      đúng dù bị phạt, mô hình buộc phải kéo các ảnh của cùng một người sát
+      lại gần nhau hơn mức vừa đủ:}
+      \vspace{0.2em}
+      \begin{center}
+      \scalebox{0.92}{$\displaystyle
+        L = -\frac{1}{N}\sum_{i}
+        \log \frac{e^{s\cos(\theta_{y_i}+m)}}
+        {e^{s\cos(\theta_{y_i}+m)} + \sum_{j \neq y_i} e^{s\cos\theta_j}}
+      $}
+      \end{center}
+      \vspace{0.1em}
+      {\footnotesize
+      \begin{tabularx}{\linewidth}{@{}>{$}l<{$}@{\hspace{0.5em}} X@{}}
+        \theta_{y_i} & góc giữa ảnh thứ $i$ và tâm của đúng người đó \\
+        m & góc phạt cộng thêm, càng lớn càng khắt khe \\
+        s & hệ số phóng, giúp quá trình học ổn định \\
+        N & số ảnh trong một lô huấn luyện \\
+      \end{tabularx}}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{block}{Hai loại lỗi không cân xứng}
+        \textbf{Chấp nhận sai}: điểm danh cho người vắng mặt. Hỏng cả hệ thống.
+
+        \vspace{4pt}
+        \textbf{Từ chối sai}: không nhận ra người có mặt. Chỉ gây phiền, giảng
+        viên xác nhận tay được.
+      \end{block}
+      \vspace{0.3em}
+      {\small Nên ngưỡng $\tau = \FnguongNhanDien$ được chọn \textbf{nghiêng về
+      phía khắt khe}: thà bỏ sót còn hơn nhận nhầm.}
+
+      \vspace{0.3em}
+      {\small Mọi vector đều được chuẩn hoá về cùng độ dài, nên lúc nhận diện
+      chỉ còn một phép nhân đơn giản — rất nhanh.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\loinoi{6}
+
+% =====================================================================
+\section{Thiết kế hệ thống}
+
+\begin{frame}{Kiến trúc ba lớp}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.95, transform shape, node distance=0.55cm and 0.9cm, every node/.append style={align=center}]
+    \node (web)  [objbox] {Flutter Web\\ cán bộ, giảng viên};
+    \node (mobi) [objbox, below=of web] {Flutter Android, iOS\\ sinh viên, phụ huynh};
+    \node (api)  [clsbox, right=of web, yshift=-0.8cm, minimum height=1.5cm]
+          {FastAPI\\ \FsoEndpoint{} endpoint\\ xác thực, phân quyền};
+    \node (svc)  [clsbox, right=of api, minimum height=1.5cm]
+          {Lớp dịch vụ\\ nhận diện, chống giả mạo,\\ phiên, vị trí, thống kê};
+    \node (db)   [membox, right=of svc, yshift=0.45cm] {PostgreSQL 16\\ pgvector, HNSW};
+    \node (onnx) [membox, right=of svc, yshift=-0.55cm] {ONNX Runtime\\ SCRFD, ArcFace,\\ MiniFASNetV2};
+    \draw [flowarr] (web) -- (api);
+    \draw [flowarr] (mobi) -- (api);
+    \draw [flowarr] (api) -- (svc);
+    \draw [flowarr] (svc) -- (db);
+    \draw [flowarr] (svc) -- (onnx);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\footnotesize\color{gray700}
+  \textbf{FastAPI} khung dịch vụ web viết bằng Python \textperiodcentered{}
+  \textbf{pgvector} phần mở rộng giúp PostgreSQL lưu và tìm vector \textperiodcentered{}
+  \textbf{HNSW} chỉ mục tìm nhanh các vector gần nhau \textperiodcentered{}
+  \textbf{ONNX Runtime} bộ chạy mô hình trên CPU}
+
+  \vspace{3pt}
+  {\small Mọi suy luận mô hình nằm ở máy chủ. Ba vòng lặp nền dọn ảnh quá
+  hạn, tự đóng phiên bị quên và gửi email thông báo cho phụ huynh.}
+\end{frame}
+
+\loinoi{7}
+
+\begin{frame}{Phân quyền hai chiều}
+  \begin{center}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Chức năng & Quản trị & P.\,ĐT & P.\,CTSV & LĐ Khoa & VP Khoa & Ban ngành \\
+    \midrule
+    Lớp học phần, lịch, ghi danh & Sửa   & Sửa & Xem   & Xem*   & Sửa* & -- \\
+    Hồ sơ sinh viên, phụ huynh   & Sửa   & Xem & Sửa   & Xem*   & Xem* & -- \\
+    Đồng ý bản giấy, duyệt mặt   & Sửa   & --  & Sửa   & --     & --   & -- \\
+    Đặt lại mật khẩu SV, phụ huynh & Sửa & --  & Sửa   & --     & --   & -- \\
+    Duyệt nghỉ có phép           & Duyệt & --  & Duyệt & Duyệt* & --   & -- \\
+    Thống kê tổng hợp            & Xem   & Xem & Xem   & Xem*   & Xem* & Xem \\
+    Nhật ký hệ thống             & Xem   & --  & --    & Xem*   & --   & -- \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vfill
+  \begin{itemize}
+    \item Cùng thao tác \emph{xem danh sách sinh viên}: Phòng CTSV thấy toàn
+          trường, văn phòng Khoa chỉ thấy sinh viên Khoa mình. Dấu sao trong
+          bảng chính là chỗ đó.
+    \item Phạm vi này cài đặt một lần thành bộ lọc dùng chung, nên không
+          endpoint nào quên áp. Vai trò chưa khai báo thì mặc định
+          \textbf{không thấy gì}.
+  \end{itemize}
+\end{frame}
+
+\loinoi{8}
+
+% =====================================================================
+\section{Chống gian lận và bảo vệ dữ liệu}
+
+\begin{frame}{Sáu lớp phòng vệ xếp chồng}
+  \begin{center}
+  \small
+  \begin{tabularx}{0.95\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{4.6cm} X@{}}
+    \toprule
+    Lớp phòng vệ & Ngăn kiểu gian lận \\
+    \midrule
+    Kiểm tra chất lượng ảnh & Ảnh mờ, tối, khuôn mặt quá nhỏ \\
+    Chống giả mạo MiniFASNetV2 & Ảnh in, ảnh trên màn hình điện thoại \\
+    Xác nhận \FsoKhungXacNhan{} khung hình & Một khung hình may mắn vượt ngưỡng \\
+    So khớp theo phạm vi lớp & Nhận nhầm người ngoài lớp, chụp hộ bạn \\
+    Đối chiếu GPS theo phòng học & Điểm danh từ nhà \\
+    Mã QR đổi mỗi \FgiayDoiQr{} giây & Chụp mã gửi cho bạn ở xa \\
+    \bottomrule
+  \end{tabularx}
+  \end{center}
+  \vfill
+  {\small\color{gray700} Không lớp nào là tuyệt đối. Một hành vi gian lận
+  phải vượt qua \textbf{toàn bộ} mới thành công.}
+\end{frame}
+
+\loinoi{9}
+
+\begin{frame}{Dữ liệu khuôn mặt là dữ liệu sinh trắc}
+  \begin{columns}[T]
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Đồng ý là bắt buộc}
+        Nội dung có phiên bản; tự xác nhận hoặc ký bản giấy. Chưa đồng ý thì
+        không nhận diện.
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Giữ tối thiểu}
+        Chỉ lưu vector. Ảnh duyệt xoá ngay, ảnh bằng chứng xoá sau
+        \FngayLuuAnh{} ngày.
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Người dùng kiểm soát}
+        Rút đồng ý là xoá ngay toàn bộ ảnh và vector khuôn mặt.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{itemize}
+    \item Ảnh không nằm trong thư mục công khai. Mỗi lần xem, hệ thống cấp một
+          đường dẫn có \textbf{chữ ký điện tử} kèm hạn dùng
+          \FphutHetHanUrl{} phút, nên gửi link ra ngoài thì lát sau cũng hết
+          hiệu lực.
+    \item Không có chỗ nào trong giao diện lập trình trả vector khuôn mặt ra
+          bên ngoài.
+  \end{itemize}
+\end{frame}
+
+\loinoi{10}
+
+\begin{frame}{Nhật ký hệ thống: ai làm gì, lúc nào}
+  \begin{columns}[T]
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Ghi gì}
+        Đăng nhập, cả lần sai. Mọi thao tác thêm, sửa, xoá. Xuất báo cáo.
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Ghi thế nào}
+        Tự động ở tầng truy cập cơ sở dữ liệu, trong cùng giao dịch với thao
+        tác, nên không thể quên ghi.
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Ai xem}
+        Quản trị viên toàn trường; lãnh đạo Khoa phần của Khoa mình.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{itemize}
+    \item Mỗi dòng lưu giá trị cũ và mới của từng trường đã đổi.
+    \item Mật khẩu, vector khuôn mặt, mã OTP chỉ ghi là \emph{đã thay đổi},
+          không ghi giá trị.
+  \end{itemize}
+\end{frame}
+
+\loinoi{11}
+
+% =====================================================================
+\section{Kết quả}
+
+\begin{frame}{Sản phẩm thu được}
+  \begin{center}
+    \solon{\FsoEndpoint}{endpoint} \hfill
+    \solon{\FsoBang}{bảng dữ liệu} \hfill
+    \solon{\FsoManHinh}{màn hình ứng dụng}
+
+    \vspace{0.7cm}
+
+    \solon{\FsoVaiTro}{vai trò người dùng} \hfill
+    \solon{\FsoTest}{ca kiểm thử} \hfill
+    \solon{\FsoCommit}{commit}
+  \end{center}
+  \vfill
+  {\small\color{gray500} Mọi con số trên được quét tự động từ kho mã nguồn,
+  bản commit \code{\FcommitCuoi} ngày \FngayCommit.}
+
+  \vspace{4pt}
+  {\small\bfseries Mã nguồn:
+  \href{https://github.com/jfgafgfagfbja/FAMS}{\color{daumaroon}github.com/jfgafgfagfbja/FAMS}}
+\end{frame}
+
+\loinoi{12}
+
+\begin{frame}{Sinh viên tự điểm danh: mã QR, vị trí, khuôn mặt}
+  \begin{columns}[c]
+    \begin{column}{0.34\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{kq-ma-qr.png}
+    \end{column}
+    \begin{column}{0.64\textwidth}
+      \centering
+      \includegraphics[width=0.325\linewidth]{kq-tu-dd-1.png}\hfill
+      \includegraphics[width=0.325\linewidth]{kq-tu-dd-2.png}\hfill
+      \includegraphics[width=0.325\linewidth]{kq-tu-dd-3.png}
+    \end{column}
+  \end{columns}
+  \vfill
+  {\small\color{gray500} Chạy thật trên iPhone: quét mã, đối chiếu vị trí, rồi so khớp chỉ với khuôn mặt của chính sinh viên.}
+\end{frame}
+
+\loinoi{13}
+
+\begin{frame}{Sinh viên và phụ huynh trên điện thoại}
+  \begin{center}
+    \includegraphics[height=0.72\textheight]{kq-sv-trang-chu.png}\hfill
+    \includegraphics[height=0.72\textheight]{kq-sv-chuyen-can.png}\hfill
+    \includegraphics[height=0.72\textheight]{kq-sv-khuon-mat.png}\hfill
+    \includegraphics[height=0.72\textheight]{kq-ph-thong-bao.png}
+  \end{center}
+  \vfill
+  {\small\color{gray500} Trang chủ, chuyên cần, dữ liệu khuôn mặt của sinh viên; thông báo của phụ huynh.}
+\end{frame}
+
+\loinoi{14}
+
+\begin{frame}{Phòng ban: tổng quan chuyên cần}
+  \begin{columns}[c]
+    \begin{column}{0.49\textwidth}
+      \includegraphics[width=\linewidth]{kq-tong-quan.png}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \includegraphics[width=\linewidth]{kq-bieu-do.png}
+    \end{column}
+  \end{columns}
+  \vfill
+  {\small\color{gray500} Thông tin cán bộ, lối tắt theo vai trò và biểu đồ theo Khoa. Số liệu từ dữ liệu mẫu.}
+\end{frame}
+
+\loinoi{15}
+
+\begin{frame}{Kiểm thử tự động}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item \FsoTest{} ca trong \FsoFileTest{} tệp, khoảng \FsoDongTest{}
+              dòng mã kiểm thử.
+        \item Chạy trên \textbf{PostgreSQL thật}: kiểu vector không mô phỏng
+              được bằng cơ sở dữ liệu nhúng.
+        \item Mỗi ca chạy trong một giao dịch rồi quay lui, nên các ca không
+              để lại dấu vết cho nhau.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Nhóm kiểm thử trọng tâm}
+        \small
+        Phân quyền theo vai trò và theo Khoa \\
+        Vòng đời phiên điểm danh \\
+        Duyệt khuôn mặt và quyền riêng tư \\
+        Tự điểm danh kèm đối chiếu GPS \\
+        Token, thu hồi và đường dẫn ảnh ký điện tử \\
+        Đồng ý sinh trắc và nhật ký hệ thống
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vfill
+  {\small\color{gray700} Lần chạy ngày 12/11/2026: \code{278 passed in
+  39.56s}.}
+\end{frame}
+
+\loinoi{16}
+
+\begin{frame}{Demo}
+  \begin{center}
+    \vspace{0.6cm}
+    {\Large\bfseries\color{daumaroon} Phần trình diễn trực tiếp}\\[0.7cm]
+    \begin{tabular}{@{}r@{\hspace{0.5cm}}l@{}}
+      \bfseries 1 & Sinh viên đăng ký khuôn mặt, cán bộ duyệt \\[3pt]
+      \bfseries 2 & Giảng viên mở phiên và quét camera cả lớp \\[3pt]
+      \bfseries 3 & Thử gian lận bằng ảnh in, hệ thống chặn \\[3pt]
+      \bfseries 4 & Sinh viên tự điểm danh, đối chiếu vị trí \\[3pt]
+      \bfseries 5 & Cảnh báo vắng và xuất báo cáo Excel \\
+    \end{tabular}
+    \vspace{0.5cm}
+
+    {\small\bfseries Chạy thử:
+    \href{https://fams.tail313000.ts.net}{\color{daumaroon}fams.tail313000.ts.net}}\\[2pt]
+    {\small\color{gray500} Máy chủ chạy liên tục. Tài khoản mẫu cho từng vai trò
+    có trong phụ lục của quyển báo cáo.}
+  \end{center}
+\end{frame}
+
+\loinoi{17}
+
+% ---------------------------------------------------------------------
+% ẢNH DEMO: chụp màn hình hệ thống, đặt vào figs/ rồi bỏ ký tự % ở đầu.
+% ---------------------------------------------------------------------
+% \begin{frame}{Màn hình quét camera của giảng viên}
+%   \begin{center}
+%     \includegraphics[height=0.72\textheight]{man-quet-camera.png}
+%   \end{center}
+% \end{frame}
+
+% =====================================================================
+\section{Hạn chế và hướng phát triển}
+
+\begin{frame}{Điều quan trọng nhất học được}
+  \vfill
+  \begin{center}
+    {\Large\bfseries\color{daumaroon}
+     Phần khó của một hệ thống trí tuệ nhân tạo\\ nằm ở \emph{ngoài} mô hình.}
+  \end{center}
+  \vfill
+  \begin{itemize}
+    \item Ghép SCRFD và ArcFace vào hệ thống là phần tốn ít công nhất.
+    \item Phần tốn công là những câu hỏi mô hình không trả lời được: phiên
+          đóng lúc nào, ai được sửa điểm danh, sửa thì lưu vết ra sao, sinh
+          viên rút lại dữ liệu thì xoá những gì.
+    \item Ràng buộc nên đặt ở tầng thấp nhất có thể, tức ở cơ sở dữ liệu.
+  \end{itemize}
+\end{frame}
+
+\loinoi{18}
+
+\begin{frame}{Hạn chế và hướng phát triển}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{daumaroon} Hạn chế}
+      \begin{itemize}
+        \item Chưa đo độ chính xác và chống giả mạo trên dữ liệu thật.
+        \item Ngưỡng nhận diện cố định cho mọi người.
+        \item Chống giả mạo chỉ dựa trên ảnh tĩnh.
+        \item Bộ đếm xác nhận mất khi khởi động lại máy chủ.
+        \item Chưa chạy thử ở quy mô thật.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{agentragreen} Hướng phát triển}
+      \begin{itemize}
+        \item Đo trên dữ liệu thật, chọn ngưỡng theo đường cong ROC, tức đồ
+              thị đánh đổi giữa nhận nhầm và từ chối nhầm.
+        \item Ngưỡng thích nghi theo từng sinh viên.
+        \item Bổ sung tín hiệu chiều sâu khi thiết bị hỗ trợ.
+        \item Đưa bộ đếm ra kho lưu trữ ngoài tiến trình.
+        \item Kết nối hệ thống quản lý đào tạo, thông báo đẩy.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\loinoi{19}
+
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\fontsize{26}{30}\selectfont\bfseries\color{daumaroon} Cảm ơn thầy cô đã lắng nghe}\\[6pt]
+    {\color{daugold}\rule{6cm}{1.6pt}}\\[0.8cm]
+    {\large\color{daunavy} Em xin nhận câu hỏi của hội đồng}\\[1.0cm]
+    {\small\color{gray500}
+     \sdTenSinhVien{} \textperiodcentered{} \sdMaSinhVien{} \textperiodcentered{}
+     \sdTenLop \\[3pt]
+     Giảng viên hướng dẫn: \sdTenGVHD}
+  \end{center}
+  \vfill
+\end{frame}
+
+\loinoi{20}

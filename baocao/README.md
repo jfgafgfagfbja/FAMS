@@ -29,8 +29,20 @@ và không bao giờ lệch với hệ thống.
 powershell -ExecutionPolicy Bypass -File baocao\tools\build.ps1
 ```
 
-Script chạy đủ số lượt XeLaTeX và BibTeX cho cả hai tài liệu, rồi in số lỗi,
+Script chạy đủ số lượt XeLaTeX và BibTeX cho cả ba tài liệu, rồi in số lỗi,
 số chỗ tràn lề và số trang.
+
+Ba tài liệu sinh ra:
+
+| Tệp | Nội dung |
+|---|---|
+| `do-an.pdf` | quyển báo cáo |
+| `slide.pdf` | bản chiếu khi bảo vệ |
+| `slide-kich-ban.pdf` | kịch bản nói, mỗi trang là lời nói cho đúng slide cùng số |
+
+Slide và kịch bản dùng chung một nguồn nội dung là `slide-noi-dung.tex`, nên
+sửa một chỗ là cả hai cùng đổi. Lời nói nằm trong lệnh
+`\kichban{thời lượng}{ý chính}{lời nói}` ngay dưới mỗi trang slide.
 
 Chưa có MiKTeX thì cài trước, nhớ `--scope user` để không cần quyền quản trị:
 

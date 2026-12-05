@@ -1,0 +1,59 @@
+% =====================================================================
+%  KHAI BÁO DÙNG CHUNG CHO SLIDE VÀ KỊCH BẢN NÓI
+%
+%  File này được cả slide.tex (bản chiếu) lẫn slide-kich-ban.tex (bản
+%  kịch bản) nạp vào, nên sửa một lần là cả hai cùng đổi.
+% =====================================================================
+
+% Số liệu quét từ kho mã nguồn. Sinh lại: python tools/quet-du-an.py
+\input{auto/du-lieu-du-an}
+
+% >>> SINH VIÊN ĐIỀN: họ tên, MSSV, lớp
+\sdSinhVien{Nguyễn Đăng Sen}
+\sdMSSV{2351220206}
+\sdLop{CNTT 23A}                % <<< KIỂM TRA LẠI: đang đoán theo khoá 23
+\sdGVHD{TS. Đỗ Phúc Hảo}
+\sdMonHoc{Học phần AIP202 \textperiodcentered{} 2 tín chỉ}
+\sdNoiNgay{Đà Nẵng, tháng \dots{} năm 2026}
+
+\title{FAMS — Điểm danh bằng nhận diện khuôn mặt}
+\author{\sdTenSinhVien}
+\date{\sdDiaDiemNgay}
+
+% ---------------------------------------------------------------------
+%  Kịch bản nói
+%
+%  \kichban{thời lượng}{ý chính của slide}{lời nói}
+%
+%  Phần này không in ra bản chiếu. Chạy build.ps1 sẽ sinh thêm
+%  slide-kich-ban.pdf chỉ gồm kịch bản, cầm theo khi tập nói.
+% ---------------------------------------------------------------------
+% Lời nói nằm ở slide-loi-noi.tex. File đó bị .gitignore chặn lại có chủ ý:
+% bản chiếu đưa lên git không kèm kịch bản. Thiếu file đó slide vẫn build
+% bình thường, các dấu mốc \loinoi{N} chỉ đơn giản không sinh ra gì.
+\newcommand{\dinhnghialoinoi}[4]{%
+  \expandafter\gdef\csname loinoi@#1\endcsname{%
+    {\color{daumaroon}\bfseries #2}\quad{\bfseries #3}\par\vspace{6pt}#4}}
+\newcommand{\loinoi}[1]{%
+  \ifcsname loinoi@#1\endcsname
+    \expandafter\note\expandafter{\csname loinoi@#1\endcsname}%
+  \fi}
+\IfFileExists{slide-loi-noi.tex}{\input{slide-loi-noi}}{}
+
+% Trang kịch bản. Không chèn ảnh thu nhỏ của slide: trang chỉ có một mặt
+% 16:9, ảnh chiếm chỗ là lời nói dài bị cắt cụt mà không báo lỗi. Số trang
+% của bản kịch bản trùng với số slide, cầm hai bản song song là khớp.
+\setbeamertemplate{note page}{%
+  \vspace{0.32cm}%
+  % Không in tổng số trang ở đây: ở chế độ chỉ-in-kịch-bản, biến tổng số
+  % khung hình của beamer luôn trả về 1.
+  \hspace{0.6cm}{\scriptsize\color{gray500}%
+    Slide \insertframenumber}\par
+  \vspace{3pt}%
+  \hspace{0.6cm}%
+  \begin{minipage}{0.88\textwidth}%
+    \footnotesize
+    \setlength{\parskip}{4pt}%
+    \insertnote
+  \end{minipage}%
+}

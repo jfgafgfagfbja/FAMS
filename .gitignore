@@ -46,3 +46,10 @@ baocao/*.vrb
 
 # Cau hinh may chu that (mat khau, khoa ky)
 deploy/.env
+
+# Kich ban noi khi bao ve: rieng tu, khong dua len kho ma nguon
+baocao/slide-kich-ban.tex
+baocao/slide-kich-ban.pdf
+baocao/slide-loi-noi.tex
+# Log tam khi build LaTeX
+baocao/*.txt

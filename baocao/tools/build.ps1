@@ -58,6 +58,10 @@ function Build-TaiLieu {
 $tongLoi = 0
 if (-not $ChiSlide)   { $tongLoi += Build-TaiLieu -Ten "do-an" -CoTaiLieuThamKhao $true }
 if (-not $ChiBaoCao)  { $tongLoi += Build-TaiLieu -Ten "slide" -CoTaiLieuThamKhao $false }
+# Kich ban noi: rieng tu, khong nam trong kho ma nguon. Chi build khi co file.
+if ((-not $ChiBaoCao) -and (Test-Path "slide-kich-ban.tex")) {
+    $tongLoi += Build-TaiLieu -Ten "slide-kich-ban" -CoTaiLieuThamKhao $false
+}
 
 Write-Host ""
 if ($tongLoi -gt 0) { Write-Host "Con $tongLoi loi." -ForegroundColor Red; exit 1 }
