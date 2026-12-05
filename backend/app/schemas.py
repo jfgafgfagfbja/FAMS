@@ -650,6 +650,7 @@ class WeekSlotOut(BaseModel):
     my_status: str | None = None  # SV: trang thai diem danh cua chinh minh (neu co)
     present_count: int | None = None  # GV: so SV co mat khi phien da dong
     total_count: int | None = None  # GV: tong so SV ghi danh lop
+    lecturer_name: str | None = None  # GV day lop - dong "GV: ..." tren the lich tuan
     # Dia diem doi chieu GPS khi SV tu diem danh (rieng cua lich hoc hoac mac dinh cua truong).
     location_name: str | None = None
     location_radius_m: float | None = None

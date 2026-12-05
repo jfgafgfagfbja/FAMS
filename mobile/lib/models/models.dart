@@ -213,12 +213,14 @@ class WeekSlot {
         myStatus = _so(j['my_status']),
         presentCount = _io(j['present_count']),
         totalCount = _io(j['total_count']),
+        lecturerName = _so(j['lecturer_name']),
         locationName = _so(j['location_name']),
         locationRadiusM = _fo(j['location_radius_m']);
 
   final DateTime date;
   final int weekday;
   final int scheduleId;
+  final String? lecturerName;
   final int classId;
   final String classCode;
   final String subjectName;

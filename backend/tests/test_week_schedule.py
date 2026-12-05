@@ -32,6 +32,8 @@ def test_week_schedule_student_sees_own_class_and_manual_status(client, seed):
     assert entry["date"] == str(today)
     assert entry["session_status"] == "open"
     assert entry["my_status"] == "manual"
+    # The lich tuan hien "GV: ..." nhu cong thong tin cua truong.
+    assert entry["lecturer_name"] == "GV Mot"
 
 
 def test_week_schedule_lecturer_sees_present_count_after_close(client, seed):

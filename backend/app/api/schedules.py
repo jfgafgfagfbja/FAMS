@@ -2,7 +2,7 @@ from datetime import date, datetime, time, timedelta
 
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy import func, or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app import schemas
 from app.core.authz import filter_classes
@@ -91,8 +91,11 @@ def week_schedule(
     if not class_ids:
         return []
 
+    # Nap kem GV va tai khoan GV trong cung truy van de lay ten, khong phat sinh N+1.
     classes_by_id = {
-        c.id: c for c in db.query(models.Class).filter(models.Class.id.in_(class_ids)).all()
+        c.id: c for c in db.query(models.Class)
+        .options(joinedload(models.Class.lecturer).joinedload(models.Lecturer.user))
+        .filter(models.Class.id.in_(class_ids)).all()
     }
     schedules = (
         db.query(models.Schedule)
@@ -164,6 +167,8 @@ def week_schedule(
                 open_from=open_from_time(sch.start_time),
                 session_id=session.id if session else None,
                 session_status=session.status if session else None,
+                lecturer_name=(clazz.lecturer.user.full_name
+                               if clazz.lecturer and clazz.lecturer.user else None),
             )
             fence = resolve_geofence(db, sch, fallback=fallback_fence)
             if fence is not None:
