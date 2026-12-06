@@ -53,3 +53,6 @@ baocao/slide-kich-ban.pdf
 baocao/slide-loi-noi.tex
 # Log tam khi build LaTeX
 baocao/*.txt
+
+# Log sap JVM do Gradle/Android het bo nho
+hs_err_pid*.log
