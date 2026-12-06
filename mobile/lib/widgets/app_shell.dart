@@ -7,6 +7,7 @@ import '../core/formatters.dart';
 import '../core/roles.dart';
 import '../core/theme.dart';
 import '../features/auth/account_page.dart';
+import '../features/student/qr_checkin.dart';
 import 'common.dart';
 import 'notification_bell.dart';
 import 'user_avatar.dart';
@@ -339,6 +340,7 @@ class _AppShellState extends State<AppShell> {
           : IconButton(tooltip: 'Quay lại', icon: const BackButtonIcon(), onPressed: () => _back(context, items, selected)),
       title: Text(title, overflow: TextOverflow.ellipsis),
       actions: [
+        if (auth.role == Roles.student) const QrCheckinButton(compact: true),
         NotificationBell(role: auth.role),
         const SizedBox(width: 4),
         _AccountMenu(auth: auth),
@@ -663,6 +665,11 @@ class _TopBar extends StatelessWidget {
               const SizedBox(width: 24),
               Expanded(child: Align(alignment: Alignment.centerLeft, child: _MenuSearch(items: items))),
               const SizedBox(width: 16),
+              // SV quet ma QR dang chieu trong phong tu bat ky trang nao.
+              if (auth.role == Roles.student) ...[
+                const QrCheckinButton(),
+                const SizedBox(width: 8),
+              ],
               TextButton.icon(
                 onPressed: () => context.go('/'),
                 style: TextButton.styleFrom(foregroundColor: colors.onSurfaceVariant),
