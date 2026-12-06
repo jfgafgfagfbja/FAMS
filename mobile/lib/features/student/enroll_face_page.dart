@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -10,12 +12,19 @@ import '../../models/models.dart';
 import '../../widgets/camera_capture.dart';
 import '../../widgets/common.dart';
 import '../../widgets/consent_form.dart';
+import '../../widgets/face_photo_grid.dart';
 
 const _poses = [
   ('front', 'Chụp thẳng', 'Nhìn thẳng vào camera, giữ khuôn mặt trong khung bầu dục.'),
   ('left', 'Nghiêng trái', 'Nghiêng đầu nhẹ sang trái, vẫn giữ mặt trong khung.'),
   ('right', 'Nghiêng phải', 'Nghiêng đầu nhẹ sang phải, vẫn giữ mặt trong khung.'),
 ];
+
+/// Ma ngau nhien 32 ky tu hex, chung cho 3 anh cua mot lan dang ky (khop mau o backend/api/faces.py).
+String newBatchId() {
+  final random = Random.secure();
+  return List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+}
 
 /// SV tu dang ky khuon mat (BAT BUOC dong y truoc -> 3 tu the) va quan ly du lieu cua minh:
 /// xem trang thai, rut dong y (xoa ngay toan bo du lieu khuon mat).
@@ -164,21 +173,92 @@ class _EnrollFacePageState extends State<EnrollFacePage> {
               ? const Text('Chưa có ảnh khuôn mặt nào.')
               : Column(
                   children: [
-                    for (final face in _faces)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.face_outlined),
-                        title: Text('Đăng ký lúc ${fmtDateTime(face.createdAt)}'),
-                        subtitle: face.rejectReason.isEmpty ? null : Text('Lý do từ chối: ${face.rejectReason}'),
-                        trailing: StatusChip(
-                          label: switch (face.status) { 'approved' => 'Đã duyệt', 'rejected' => 'Từ chối', _ => 'Chờ duyệt' },
-                          color: statusColor(face.status),
-                        ),
-                      ),
+                    for (final group in groupFaces(_faces, key: (f) => f.groupKey, pose: (f) => f.pose)) _MyFaceFolder(group),
                   ],
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Mot lan dang ky (3 tu the) hien thanh mot "ho so"; bam vao moi mo cac anh ben trong.
+class _MyFaceFolder extends StatelessWidget {
+  const _MyFaceFolder(this.faces);
+
+  final List<FaceMine> faces;
+
+  @override
+  Widget build(BuildContext context) {
+    final statuses = {for (final f in faces) f.status};
+    final (label, status) = statuses.contains('pending')
+        ? ('Chờ duyệt', 'pending')
+        : statuses.length > 1
+            ? ('Duyệt một phần', 'late')
+            : statuses.single == 'approved'
+                ? ('Đã duyệt', 'approved')
+                : ('Từ chối', 'rejected');
+    final reasons = {for (final f in faces) if (f.rejectReason.isNotEmpty) f.rejectReason};
+    final hasPhotos = faces.any((f) => f.sourceImage != null && f.sourceImage!.isNotEmpty);
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      shape: const Border(),
+      leading: const Icon(Icons.folder_outlined, color: AppColors.tileAmber),
+      title: Text('Đăng ký lúc ${fmtDateTime(faces.first.createdAt)}'),
+      subtitle: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [Text('${faces.length} ảnh'), StatusChip(label: label, color: statusColor(status))],
+      ),
+      childrenPadding: const EdgeInsets.only(bottom: 12),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final reason in reasons)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text('Lý do từ chối: $reason', style: const TextStyle(color: AppColors.danger)),
+          ),
+        if (hasPhotos)
+          FacePhotoGrid(photos: [for (final f in faces) (facePoseLabel(f.pose), f.sourceImage)])
+        else
+          const Text('Ảnh đã được xóa sau khi cán bộ xử lý (chỉ giữ đặc trưng khuôn mặt của ảnh được duyệt).'),
+      ],
+    );
+  }
+}
+
+/// Ly do anh chua dat, dat ngay tren khung camera de SV chinh lai roi chup lai.
+class _RetakeNotice extends StatelessWidget {
+  const _RetakeNotice({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.warning_amber_rounded, color: AppColors.danger),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Ảnh chưa đạt: $message', style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                const Text('Chỉnh lại tư thế, ánh sáng rồi bấm "Chụp lại".'),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -196,13 +276,16 @@ class _EnrollWizard extends StatefulWidget {
 
 class _EnrollWizardState extends State<_EnrollWizard>
     with WidgetsBindingObserver, CameraLifecycleMixin {
-  final _camera = CameraHandle();
+  final _camera = createCameraHandle();
 
   @override
   CameraHandle get camera => _camera;
   late int _step = widget.consentGiven ? 1 : 0; // 0 = dong y, 1..3 = tu the, 4 = xong
   bool _busy = false;
   Uint8List? _shot;
+
+  /// Ma chung cua 3 anh trong mot lan dang ky: can bo thay va duyet chung thanh mot ho so.
+  final _batch = newBatchId();
   String? _stepError;
   bool _stepDone = false;
   int _saved = 0;
@@ -231,31 +314,43 @@ class _EnrollWizardState extends State<_EnrollWizard>
     _startCamera();
   }
 
+  /// Chup va gui ngay. Anh dat: giu anh, cho sang buoc sau. Anh khong dat (mo, toi, khong thay
+  /// mat...): bao ly do va hien lai camera luon de bam "Chụp lại" ngay, khong phai thoat ra.
   Future<void> _captureAndSend() async {
-    if (!_camera.isReady) return;
+    if (!_camera.isReady || _busy) return;
     setState(() {
       _busy = true;
       _stepError = null;
     });
     final api = context.read<ApiClient>();
+    String? error;
     try {
       final bytes = await _camera.capture();
+      if (!mounted) return;
       setState(() => _shot = bytes);
       final pose = _poses[_step - 1].$1;
       final data = await api.postMultipart(
         '/faces/enroll/${widget.studentId}',
+        fields: {'batch': _batch},
         files: [UploadFile('images', bytes, '$pose.jpg')],
       ) as Json;
       if (data['ok'] == true) {
         _stepDone = true;
         _saved++;
       } else {
-        _stepError = (data['message'] as String? ?? '').replaceFirst(RegExp(r'^[^:]+: '), '');
+        error = (data['message'] as String? ?? '').replaceFirst(RegExp(r'^[^:]+: '), '');
       }
     } catch (e) {
-      _stepError = errorText(e);
+      error = errorText(e);
     }
-    if (mounted) setState(() => _busy = false);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (error != null) {
+        _stepError = error.trim().isEmpty ? 'Ảnh chưa đạt, hãy chụp lại.' : error;
+        _shot = null; // bo anh vua chup, camera ben duoi hien lai ngay
+      }
+    });
   }
 
   void _next() => setState(() {
@@ -291,26 +386,25 @@ class _EnrollWizardState extends State<_EnrollWizard>
           Text(_poses[_step - 1].$2, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           Text(_poses[_step - 1].$3),
           const SizedBox(height: 12),
-          if (_shot != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Transform.flip(flipX: _camera.isFront && !kIsWeb, child: Image.memory(_shot!)),
-            )
-          else
-            CameraPreviewBox(handle: _camera),
-          if (_busy) const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator()),
-          if (_stepError != null)
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text(_stepError!, style: const TextStyle(color: AppColors.danger))),
+          // So widget o day phai KHONG doi khi bao loi/dang gui: chen them widget truoc khung camera
+          // thi Flutter dung lai khung, the <video> bi go khoi trang va trinh duyet dung hinh.
+          Padding(
+            padding: EdgeInsets.only(bottom: _stepError == null ? 0 : 12),
+            child: _stepError == null ? null : _RetakeNotice(message: _stepError!),
+          ),
+          CameraShotBox(handle: _camera, shot: _shot),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: _busy ? const LinearProgressIndicator() : const SizedBox(height: 4),
+          ),
           const SizedBox(height: 12),
           if (_stepDone)
             FilledButton(onPressed: _next, child: Text(_step < 3 ? 'Tiếp theo' : 'Hoàn tất'))
-          else if (_shot != null && !_busy)
-            OutlinedButton(onPressed: () => setState(() => _shot = null), child: const Text('Chụp lại'))
           else
             FilledButton.icon(
               onPressed: _busy || !_camera.isReady ? null : _captureAndSend,
-              icon: const Icon(Icons.camera_alt),
-              label: const Text('Chụp'),
+              icon: Icon(_stepError == null ? Icons.camera_alt : Icons.refresh),
+              label: Text(_busy ? 'Đang kiểm tra ảnh…' : (_stepError == null ? 'Chụp' : 'Chụp lại')),
             ),
         ] else
           SectionCard(

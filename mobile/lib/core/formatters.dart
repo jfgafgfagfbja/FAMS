@@ -80,6 +80,14 @@ String faceStatusLabel(String? status) => switch (status) {
       _ => 'Chưa đăng ký khuôn mặt',
     };
 
+/// Tu the cua mot anh trong ho so dang ky khuon mat.
+String facePoseLabel(String? pose) => switch (pose) {
+      'front' => 'Chụp thẳng',
+      'left' => 'Nghiêng trái',
+      'right' => 'Nghiêng phải',
+      _ => 'Ảnh khuôn mặt',
+    };
+
 String unitTypeLabel(String type) => switch (type) {
       'faculty' => 'Khoa',
       'training' => 'Phòng Đào tạo',

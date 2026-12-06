@@ -290,6 +290,10 @@ class FaceEmbedding(Base):
     status: Mapped[str] = mapped_column(String(10), default="pending")  # pending | approved | rejected
     reject_reason: Mapped[str] = mapped_column(String(500), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    # Ma chung cua cac anh trong MOT lan dang ky (3 tu the): can bo xem va duyet chung thanh mot
+    # ho so. Ban cu khong co ma thi gom theo thoi gian (services/face_groups.py).
+    batch_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    pose: Mapped[str] = mapped_column(String(10), default="", server_default="")  # front | left | right
 
     student: Mapped[Student] = relationship(back_populates="embeddings")
 

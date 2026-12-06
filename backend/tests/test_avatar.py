@@ -99,6 +99,24 @@ def test_student_takes_pending_face_photo_as_separate_copy(client, db_session, s
     assert client.get(f"/students/{seed['sv1_id']}/profile", headers=admin).json()["face_photo_available"] is False
 
 
+def test_face_photo_prefers_front_pose_of_latest_registration(client, db_session, seed, tmp_path, monkeypatch):
+    base = _evidence(tmp_path, monkeypatch)
+    sv = auth_headers(login(client, "sv1@test.local", "sv123"))
+    folder = base / "faces" / str(seed["sv1_id"])
+    os.makedirs(folder)
+    colors = {"front": (0, 0, 250), "left": (0, 250, 0), "right": (250, 0, 0)}  # BGR
+    for pose, color in colors.items():
+        (folder / f"{pose}.jpg").write_bytes(_jpeg(300, 300, color))
+        db_session.add(models.FaceEmbedding(student_id=seed["sv1_id"], embedding=np.ones(512).tolist(),
+                                            status="pending", batch_id="a" * 32, pose=pose,
+                                            source_image=f"/evidence/faces/{seed['sv1_id']}/{pose}.jpg"))
+        db_session.flush()
+    db_session.commit()
+    url = client.post("/auth/me/avatar/from-face", headers=sv).json()["avatar_url"]
+    blue, green, red = cv2.imread(_file_of(url, base))[150, 150]
+    assert red > 200 and green < 60 and blue < 60  # anh chup thang, khong phai anh nghieng moi nhat
+
+
 def test_only_students_take_face_photo(client, seed, tmp_path, monkeypatch):
     _evidence(tmp_path, monkeypatch)
     gv = auth_headers(login(client, "gv1@test.local", "gv123"))

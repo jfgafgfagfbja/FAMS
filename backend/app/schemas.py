@@ -824,6 +824,9 @@ class FacePendingOut(BaseModel):
     duplicate_warning: bool = False
     duplicate_student_code: str | None = None
     duplicate_similarity: float | None = None
+    pose: str = ""
+    # Cac anh cung khoa la mot ho so (mot lan dang ky): app gom lai, duyet chung.
+    group_key: str = ""
 
 
 class FaceMineOut(BaseModel):
@@ -834,10 +837,21 @@ class FaceMineOut(BaseModel):
     status: str
     reject_reason: str
     created_at: LocalDateTime
+    pose: str = ""
+    group_key: str = ""
+    # Anh cua chinh SV khi con cho duyet; duyet/tu choi xong tep bi xoa nen thanh None.
+    source_image: SignedMediaUrl = None
 
 
 class FaceRejectBody(BaseModel):
     reason: str
+
+
+class FaceGroupDecision(BaseModel):
+    """Duyet/tu choi ca ho so (cac anh cua mot lan dang ky) trong mot lan."""
+    ids: list[int] = Field(min_length=1, max_length=20)
+    approve: bool
+    reason: str = ""
 
 
 # ---- Parent ----

@@ -33,7 +33,7 @@ enum _GeoState { loading, ok, denied, blocked, unavailable }
 
 class _SelfCheckinPageState extends State<SelfCheckinPage>
     with WidgetsBindingObserver, CameraLifecycleMixin {
-  final _camera = CameraHandle();
+  final _camera = createCameraHandle();
 
   @override
   CameraHandle get camera => _camera;
@@ -230,13 +230,7 @@ class _SelfCheckinPageState extends State<SelfCheckinPage>
             CheckinCodeBanner(hasCode: _scannedCode != null, onScan: _scanCode),
             const SizedBox(height: 8),
           ],
-          if (_shot != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Transform.flip(flipX: _camera.isFront && !kIsWeb, child: Image.memory(_shot!, fit: BoxFit.cover)),
-            )
-          else
-            CameraPreviewBox(handle: _camera),
+          CameraShotBox(handle: _camera, shot: _shot),
           const SizedBox(height: 16),
           if (_shot == null)
             FilledButton.icon(

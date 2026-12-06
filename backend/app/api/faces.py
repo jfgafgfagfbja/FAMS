@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from app import schemas
@@ -11,8 +14,12 @@ from app.db.database import get_db
 from app.db.models import ROLE_LECTURER, ROLE_STUDENT
 from app.services import face_service
 from app.services.consent_service import withdraw_consent
+from app.services.face_groups import group_keys
 
 router = APIRouter(prefix="/faces", tags=["faces"])
+
+# App gui moi tu the mot lan goi (front.jpg, left.jpg, right.jpg): ten tep cho biet tu the.
+_POSES = {"front", "left", "right"}
 
 
 def _my_student(db: Session, user: models.User) -> models.Student:
@@ -26,6 +33,8 @@ def _my_student(db: Session, user: models.User) -> models.Student:
 async def enroll(
     student_id: int,
     images: list[UploadFile] = File(..., description="1 hoac nhieu anh khuon mat"),
+    batch: Annotated[str | None, Form(pattern=r"^[0-9a-f]{32}$",
+                                      description="Ma chung cua mot lan dang ky")] = None,
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
 ):
@@ -45,11 +54,15 @@ async def enroll(
             400, "Sinh vien chua xac nhan dong y thu thap du lieu khuon mat "
                  "(goi POST /students/{id}/consent truoc)")
 
+    # App gui 3 tu the qua 3 lan goi voi cung ma; khong gui ma thi moi lan goi la mot ho so.
+    batch_id = batch or uuid.uuid4().hex
     ok_count, messages = 0, []
     for img in images:
         data = await img.read()
+        stem = (img.filename or "").rsplit(".", 1)[0]
         try:
-            ok, msg = face_service.enroll_face(db, student_id, data)
+            ok, msg = face_service.enroll_face(db, student_id, data, batch_id=batch_id,
+                                               pose=stem if stem in _POSES else "")
         except ValueError as e:
             ok, msg = False, str(e)
         if ok:
@@ -71,12 +84,17 @@ def my_faces(
 ):
     """SV xem trang thai cac anh khuon mat da dang ky (kem ly do neu bi tu choi)."""
     student = _my_student(db, user)
-    return (
+    embeddings = (
         db.query(models.FaceEmbedding)
         .filter_by(student_id=student.id)
-        .order_by(models.FaceEmbedding.created_at.desc())
+        .order_by(models.FaceEmbedding.created_at.desc(), models.FaceEmbedding.id.desc())
         .all()
     )
+    keys = group_keys(embeddings)
+    return [schemas.FaceMineOut(id=e.id, status=e.status, reject_reason=e.reject_reason or "",
+                                created_at=e.created_at, pose=e.pose or "", group_key=keys[e.id],
+                                source_image=e.source_image or None)
+            for e in embeddings]
 
 
 @router.delete("/mine")
@@ -106,6 +124,7 @@ def list_pending(
         .all()
     )
 
+    keys = group_keys(pending)
     result = []
     for emb in pending:
         distance = models.FaceEmbedding.embedding.cosine_distance(list(emb.embedding))
@@ -134,6 +153,7 @@ def list_pending(
             source_image=emb.source_image, created_at=emb.created_at,
             duplicate_warning=duplicate_warning,
             duplicate_student_code=dup_code, duplicate_similarity=dup_sim,
+            pose=emb.pose or "", group_key=keys[emb.id],
         ))
     return result
 
@@ -151,16 +171,43 @@ def _discard_review_image(emb: models.FaceEmbedding) -> None:
     emb.source_image = ""
 
 
+def _apply_decision(emb: models.FaceEmbedding, approve: bool, reason: str) -> None:
+    emb.status = "approved" if approve else "rejected"
+    emb.reject_reason = "" if approve else reason
+    _discard_review_image(emb)
+
+
+@router.patch("/decide")
+def decide_group(
+    body: schemas.FaceGroupDecision,
+    db: Session = Depends(get_db),
+    _user: models.User = Depends(require_roles(*STUDENT_MANAGERS)),
+):
+    """Duyet/tu choi ca ho so mot lan: tat ca hoac khong anh nao (khong de ho so do dang)."""
+    reason = body.reason.strip()
+    if not body.approve and not reason:
+        raise HTTPException(400, "Can nhap ly do tu choi")
+    ids = sorted(set(body.ids))
+    embeddings = db.query(models.FaceEmbedding).filter(models.FaceEmbedding.id.in_(ids)).all()
+    if len(embeddings) != len(ids):
+        raise HTTPException(404, "Khong tim thay mot so anh trong ho so")
+    if len({e.student_id for e in embeddings}) != 1:
+        raise HTTPException(400, "Cac anh phai cua cung mot sinh vien")
+    if any(e.status != "pending" for e in embeddings):
+        raise HTTPException(409, "Ho so da duoc xu ly, hay tai lai danh sach")
+    for emb in embeddings:
+        _apply_decision(emb, body.approve, reason)
+    db.commit()
+    return {"ok": True, "count": len(embeddings)}
+
+
 @router.patch("/{embedding_id}/approve")
 def approve_face(
     embedding_id: int,
     db: Session = Depends(get_db),
     _user: models.User = Depends(require_roles(*STUDENT_MANAGERS)),
 ):
-    emb = _decide(db, embedding_id)
-    emb.status = "approved"
-    emb.reject_reason = ""
-    _discard_review_image(emb)
+    _apply_decision(_decide(db, embedding_id), True, "")
     db.commit()
     return {"ok": True}
 
@@ -175,8 +222,6 @@ def reject_face(
     emb = _decide(db, embedding_id)
     if not body.reason.strip():
         raise HTTPException(400, "Can nhap ly do tu choi")
-    emb.status = "rejected"
-    emb.reject_reason = body.reason.strip()
-    _discard_review_image(emb)
+    _apply_decision(emb, False, body.reason.strip())
     db.commit()
     return {"ok": True}

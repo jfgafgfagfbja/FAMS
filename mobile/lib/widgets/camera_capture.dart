@@ -15,6 +15,9 @@ class CameraHandle {
   bool _preferFront = true;
   bool _suspended = false;
 
+  /// Khung xem truoc cua controller hien tai da tung duoc gan vao trang (xem CameraPreviewBox).
+  bool previewShown = false;
+
   bool get isReady => controller?.value.isInitialized ?? false;
 
   bool get isFront => controller?.description.lensDirection == CameraLensDirection.front;
@@ -46,6 +49,7 @@ class CameraHandle {
     final next = CameraController(description, preset, enableAudio: false, imageFormatGroup: ImageFormatGroup.jpeg);
     await next.initialize();
     controller = next;
+    previewShown = false;
     _lastDescription = description;
     _lastPreset = preset;
   }
@@ -108,6 +112,9 @@ class CameraHandle {
       };
 }
 
+/// Noi cac man hinh tao camera. Test thay bang camera gia (may chay test khong co camera).
+CameraHandle Function() createCameraHandle = CameraHandle.new;
+
 /// Giu camera dung nhip voi vong doi ung dung tren Android va iOS.
 ///
 /// Khi nguoi dung chuyen sang app khac, nhan khoa may hoac nghe dien thoai, he dieu
@@ -157,7 +164,11 @@ mixin CameraLifecycleMixin<T extends StatefulWidget> on State<T>, WidgetsBinding
 }
 
 /// Khung xem truoc camera co ti le dung, co huong dan dat mat.
-class CameraPreviewBox extends StatelessWidget {
+///
+/// Web: trinh duyet tu DUNG the <video> khi no bi go khoi trang (thay khung camera bang anh vua
+/// chup, hien ket qua...). Gan lai thi khung dung hinh, "Chụp lại" chup lai dung khung do - phai
+/// thoat ra vao lai moi chup duoc. Nen moi lan khung duoc gan LAI thi cho video chay tiep.
+class CameraPreviewBox extends StatefulWidget {
   const CameraPreviewBox({super.key, required this.handle, this.showFaceGuide = true, this.overlay});
 
   final CameraHandle handle;
@@ -165,7 +176,53 @@ class CameraPreviewBox extends StatelessWidget {
   final Widget? overlay;
 
   @override
+  State<CameraPreviewBox> createState() => _CameraPreviewBoxState();
+}
+
+class _CameraPreviewBoxState extends State<CameraPreviewBox> {
+  CameraController? _seen;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkPlaying();
+  }
+
+  @override
+  void didUpdateWidget(covariant CameraPreviewBox oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _checkPlaying();
+  }
+
+  void _checkPlaying() {
+    final handle = widget.handle;
+    final controller = handle.controller;
+    if (!kIsWeb || controller == null || !controller.value.isInitialized || identical(controller, _seen)) return;
+    _seen = controller;
+    if (!handle.previewShown) {
+      handle.previewShown = true; // lan gan dau: camera_web da cho video chay san
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _resume(controller));
+  }
+
+  /// resumePreview cua camera bo qua neu chua tung pause, nen pause roi resume: camera_web goi
+  /// video.pause() roi video.play() tren the <video> vua duoc gan lai. Cho mot chut: trinh duyet
+  /// dung video SAU khi the bi go khoi trang, goi play() ngay thi bi dung lai lien sau do.
+  Future<void> _resume(CameraController controller) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (!mounted || !identical(widget.handle.controller, controller)) return;
+    try {
+      await controller.pausePreview();
+      await controller.resumePreview();
+    } on CameraException {
+      // Camera vua bi dong/doi: lan gan sau se xu ly.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final handle = widget.handle;
     final controller = handle.controller;
     if (handle.error != null) {
       return _Placeholder(icon: Icons.videocam_off_outlined, text: handle.error!);
@@ -180,7 +237,7 @@ class CameraPreviewBox extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (showFaceGuide)
+            if (widget.showFaceGuide)
               Center(
                 child: FractionallySizedBox(
                   widthFactor: 0.55,
@@ -193,10 +250,40 @@ class CameraPreviewBox extends StatelessWidget {
                   ),
                 ),
               ),
-            ?overlay,
+            ?widget.overlay,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Khung camera voi anh vua chup phu len tren. Camera KHONG bao gio bi go khoi trang khi hien
+/// anh, nen bo anh di la camera dang chay san de chup lai ngay (xem CameraPreviewBox).
+class CameraShotBox extends StatelessWidget {
+  const CameraShotBox({super.key, required this.handle, required this.shot});
+
+  final CameraHandle handle;
+
+  /// Anh vua chup, null: dang xem camera.
+  final Uint8List? shot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        CameraPreviewBox(handle: handle),
+        if (shot != null)
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: ColoredBox(
+                color: Colors.black,
+                child: Transform.flip(flipX: handle.isFront && !kIsWeb, child: Image.memory(shot!, fit: BoxFit.cover)),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

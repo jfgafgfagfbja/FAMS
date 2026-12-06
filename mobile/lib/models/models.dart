@@ -737,7 +737,9 @@ class FacePending {
         createdAt = _dt(j['created_at']),
         duplicateWarning = _b(j['duplicate_warning']),
         duplicateStudentCode = _so(j['duplicate_student_code']),
-        duplicateSimilarity = _fo(j['duplicate_similarity']);
+        duplicateSimilarity = _fo(j['duplicate_similarity']),
+        pose = _s(j['pose']),
+        groupKey = _s(j['group_key']);
 
   final int id;
   final int studentId;
@@ -748,6 +750,25 @@ class FacePending {
   final bool duplicateWarning;
   final String? duplicateStudentCode;
   final double? duplicateSimilarity;
+
+  /// front | left | right, rong neu khong ro.
+  final String pose;
+
+  /// Cac anh cung khoa la mot ho so (mot lan dang ky).
+  final String groupKey;
+}
+
+/// Gom danh sach thanh cac ho so theo khoa, giu thu tu xuat hien; anh trong ho so xep theo tu the.
+List<List<T>> groupFaces<T>(List<T> items, {required String Function(T) key, required String Function(T) pose}) {
+  const order = {'front': 0, 'left': 1, 'right': 2};
+  final groups = <String, List<T>>{};
+  for (final item in items) {
+    groups.putIfAbsent(key(item), () => []).add(item);
+  }
+  for (final group in groups.values) {
+    group.sort((a, b) => (order[pose(a)] ?? 3).compareTo(order[pose(b)] ?? 3));
+  }
+  return groups.values.toList();
 }
 
 class FaceMine {
@@ -755,12 +776,20 @@ class FaceMine {
       : id = _i(j['id']),
         status = _s(j['status']),
         rejectReason = _s(j['reject_reason']),
-        createdAt = _dt(j['created_at']);
+        createdAt = _dt(j['created_at']),
+        pose = _s(j['pose']),
+        groupKey = _s(j['group_key']),
+        sourceImage = _so(j['source_image']);
 
   final int id;
   final String status;
   final String rejectReason;
   final DateTime? createdAt;
+  final String pose;
+  final String groupKey;
+
+  /// Chi co khi anh con cho duyet (duyet xong anh bi xoa).
+  final String? sourceImage;
 }
 
 class OverviewStats {

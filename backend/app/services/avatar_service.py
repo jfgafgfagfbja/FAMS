@@ -58,11 +58,15 @@ def remove_avatar(user: models.User) -> None:
 
 
 def _pending_face_image(db: Session, student: models.Student) -> str | None:
-    """Duong dan that cua anh dang ky khuon mat moi nhat con tren dia (chi khi con cho duyet)."""
+    """Duong dan that cua anh dang ky khuon mat con tren dia (chi khi con cho duyet): uu tien anh
+    chup thang cua lan dang ky gan nhat, khong co thi anh moi nhat."""
     embeddings = (db.query(models.FaceEmbedding)
                   .filter(models.FaceEmbedding.student_id == student.id,
                           models.FaceEmbedding.source_image != "")
                   .order_by(models.FaceEmbedding.id.desc()).all())
+    if embeddings and embeddings[0].batch_id:
+        latest = embeddings[0].batch_id
+        embeddings.sort(key=lambda e: not (e.batch_id == latest and e.pose == "front"))
     for emb in embeddings:
         if not emb.source_image.startswith(MEDIA_PREFIX):
             continue

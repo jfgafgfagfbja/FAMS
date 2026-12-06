@@ -56,7 +56,8 @@ def _check_quality(img: np.ndarray, face) -> str | None:
 
 # ---------------- ENROLLMENT ----------------
 
-def enroll_face(db: Session, student_id: int, image_bytes: bytes) -> tuple[bool, str]:
+def enroll_face(db: Session, student_id: int, image_bytes: bytes, *,
+                batch_id: str | None = None, pose: str = "") -> tuple[bool, str]:
     """Xu ly 1 anh dang ky. Tra ve (ok, message)."""
     img = _decode_image(image_bytes)
     faces = get_engine().get(img)
@@ -103,7 +104,7 @@ def enroll_face(db: Session, student_id: int, image_bytes: bytes) -> tuple[bool,
     # /faces/{id}/approve) moi duoc dung de nhan dien (xem recognize_frame). Anh mat
     # da cat duoc luu TAM de nguoi duyet doi chieu, xoa khi duyet/tu choi.
     db.add(models.FaceEmbedding(student_id=student_id, embedding=emb.tolist(),
-                                status="pending",
+                                status="pending", batch_id=batch_id, pose=pose,
                                 source_image=_save_review_crop(img, face.bbox, student_id)))
     db.commit()
     return True, "Da luu anh, dang cho can bo duyet"
