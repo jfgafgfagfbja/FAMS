@@ -41,11 +41,43 @@ _web = Starlette(routes=[Mount("/", app=StaticFiles(directory=WEB_DIR, html=True
 # nen moi lan build lai doi noi dung; ngay 05/12/2026 trinh duyet giu font cu lam nut "Mở
 # rộng" va nut may anh moi hien o trong. "no-cache" = moi lan dung phai hoi lai may chu; tep
 # chua doi thi may chu tra 304 (khong tai lai), nen gan nhu khong ton them gi.
+#
+# no-cache chi ap cho phan hoi MOI. Ban da luu truoc khi co no-cache thi trinh duyet tu tinh
+# han dung = 10% tuoi tep (Last-Modified) va khong hoi lai trong thoi gian do: font cua ban web
+# dau tien sua ngay 05/11/2026 -> duoc coi la con moi ~3 ngay, nut moi van hien o trong. Nen
+# lan dau trinh duyet mo trang (index.html luon duoc hoi lai), may chu gui kem
+# Clear-Site-Data: "cache" de trinh duyet xoa bo nho dem cua trang, roi dat cookie danh dau
+# de chi xoa MOT lan. Doi _CACHE_EPOCH khi can xoa lai cho moi nguoi dung.
+_CACHE_EPOCH = "2026-12-05"
+_CACHE_COOKIE = "fams_cache"
+_CONDITIONAL = {b"if-none-match", b"if-modified-since"}
+
+
+def _cache_already_cleared(scope) -> bool:
+    for key, value in scope.get("headers", []):
+        if key == b"cookie":
+            for part in value.decode("latin-1").split(";"):
+                name, _, cookie_value = part.strip().partition("=")
+                if name == _CACHE_COOKIE and cookie_value == _CACHE_EPOCH:
+                    return True
+    return False
+
+
 async def _web_always_fresh(scope, receive, send):
+    path = scope.get("path", "")
+    clear_cache = path in ("/", "/index.html") and not _cache_already_cleared(scope)
+    if clear_cache:
+        # Tra 200 day du (khong 304) de chac chan trinh duyet xu ly header xoa bo nho dem.
+        scope = {**scope, "headers": [(k, v) for k, v in scope.get("headers", []) if k.lower() not in _CONDITIONAL]}
+
     async def send_no_cache(message):
         if message["type"] == "http.response.start":
             headers = [(k, v) for k, v in message.get("headers", []) if k.lower() != b"cache-control"]
             headers.append((b"cache-control", b"no-cache"))
+            if clear_cache and message.get("status") == 200:
+                headers.append((b"clear-site-data", b'"cache"'))
+                headers.append((b"set-cookie",
+                                f"{_CACHE_COOKIE}={_CACHE_EPOCH}; Path=/; Max-Age=31536000; SameSite=Lax".encode()))
             message = {**message, "headers": headers}
         await send(message)
 

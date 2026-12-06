@@ -39,6 +39,23 @@ def test_tep_co_that_tra_200(web_client):
     assert res.headers["cache-control"] == "no-cache"
 
 
+def test_lan_dau_mo_trang_xoa_bo_nho_dem_mot_lan(web_client):
+    """Ban luu truoc khi co no-cache (font sua tu 05/11) trinh duyet coi la con moi vai ngay:
+    lan dau mo trang may chu bao xoa bo nho dem, kem cookie de khong xoa lai moi lan."""
+    first = web_client.get("/", headers={"If-None-Match": '"etag-cu"'})
+    assert first.status_code == 200  # khong 304: phai tra day du de trinh duyet doc header
+    assert first.headers["clear-site-data"] == '"cache"'
+    assert "fams_cache=" in first.headers["set-cookie"]
+
+    # TestClient giu cookie nhu trinh duyet: lan sau khong xoa nua, 304 binh thuong.
+    again = web_client.get("/", headers={"If-None-Match": first.headers["etag"]})
+    assert again.status_code == 304
+    assert "clear-site-data" not in again.headers
+
+    # Chi trang chinh mang header nay, tep khac (font, js) khong.
+    assert "clear-site-data" not in web_client.get("/main.dart.js").headers
+
+
 def test_font_bieu_tuong_cung_phai_hoi_lai_may_chu(web_client):
     """Font MaterialIcons bi tree-shake doi noi dung moi lan build ma giu ten tep: trinh duyet
     giu font cu thi bieu tuong moi hien o trong (nut "Mở rộng", nut may anh ngay 05/12/2026)."""
