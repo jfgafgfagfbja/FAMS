@@ -291,10 +291,15 @@ class _RoomDialogState extends State<_RoomDialog> {
   @override
   Widget build(BuildContext context) {
     final hasOnePoint = _lat.text.trim().isNotEmpty || _lng.text.trim().isNotEmpty;
-    return AlertDialog(
-      title: Text(widget.room == null ? 'Thêm phòng học' : 'Sửa phòng học'),
-      content: SizedBox(
-        width: 460,
+    return PortalDialog(
+      title: widget.room == null ? 'Thêm phòng học' : 'Sửa phòng học',
+      maxWidth: 560,
+      actions: [
+        OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
+        FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
+      ],
+      child: SizedBox(
+        width: double.infinity,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -426,10 +431,6 @@ class _RoomDialogState extends State<_RoomDialog> {
           ),
         ),
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
-        FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
-      ],
     );
   }
 }

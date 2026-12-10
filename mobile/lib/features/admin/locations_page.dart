@@ -189,10 +189,15 @@ class _LocationDialogState extends State<_LocationDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.location == null ? 'Thêm địa điểm điểm danh' : 'Sửa địa điểm điểm danh'),
-      content: SizedBox(
-        width: 460,
+    return PortalDialog(
+      title: widget.location == null ? 'Thêm địa điểm điểm danh' : 'Sửa địa điểm điểm danh',
+      maxWidth: 520,
+      actions: [
+        OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
+        FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
+      ],
+      child: SizedBox(
+        width: double.infinity,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -261,10 +266,6 @@ class _LocationDialogState extends State<_LocationDialog> {
           ),
         ),
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
-        FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
-      ],
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'portal_dialog.dart';
+
 enum FieldKind { text, email, password, number, dropdown, time, date }
 
 class FieldSpec {
@@ -135,13 +137,21 @@ class _FormDialogState extends State<_FormDialog> {
     Navigator.pop(context, result);
   }
 
+  InputDecoration _decoration(FieldSpec f, {Widget? suffixIcon}) => portalInputDecoration(
+        context,
+        label: f.label,
+        helper: f.helper,
+        hint: f.required ? null : 'Không bắt buộc',
+        suffixIcon: suffixIcon,
+      );
+
   Widget _field(FieldSpec f) {
     if (f.kind == FieldKind.dropdown) {
       final hasValue = f.options.any((o) => o.$1 == _dropdown[f.key]);
       return DropdownButtonFormField<Object?>(
         initialValue: hasValue ? _dropdown[f.key] : null,
         isExpanded: true,
-        decoration: InputDecoration(labelText: f.label, helperText: f.helper),
+        decoration: _decoration(f),
         items: [for (final (value, label) in f.options) DropdownMenuItem(value: value, child: Text(label, overflow: TextOverflow.ellipsis))],
         onChanged: (v) => setState(() => _dropdown[f.key] = v),
         validator: (v) => f.required && v == null ? 'Bắt buộc chọn' : null,
@@ -161,9 +171,8 @@ class _FormDialogState extends State<_FormDialog> {
         FieldKind.number => TextInputType.number,
         _ => TextInputType.text,
       },
-      decoration: InputDecoration(
-        labelText: f.label,
-        helperText: f.helper,
+      decoration: _decoration(
+        f,
         suffixIcon: switch (f.kind) {
           FieldKind.time => const Icon(Icons.schedule),
           // O ngay khong bat buoc: co nut xoa de bo ngay da chon.
@@ -189,28 +198,33 @@ class _FormDialogState extends State<_FormDialog> {
     );
   }
 
+  /// Tu 4 o tro len va hop thoai du rong: xep hai cot nhu form tren cong truong.
+  bool get _twoColumns => widget.fields.length >= 4;
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SizedBox(
-        width: 460,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final f in widget.fields) Padding(padding: const EdgeInsets.only(bottom: 12), child: _field(f)),
-              ],
-            ),
-          ),
+    return PortalDialog(
+      title: widget.title,
+      maxWidth: _twoColumns ? 760 : 520,
+      actions: [
+        OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
+        FilledButton.icon(onPressed: _submit, icon: const Icon(Icons.save_outlined, size: 18), label: Text(widget.submitLabel)),
+      ],
+      child: Form(
+        key: _formKey,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = 16.0;
+            final columns = _twoColumns && constraints.maxWidth >= 520 ? 2 : 1;
+            final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: 18,
+              children: [for (final f in widget.fields) SizedBox(width: width, child: _field(f))],
+            );
+          },
         ),
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
-        FilledButton(onPressed: _submit, child: Text(widget.submitLabel)),
-      ],
     );
   }
 }

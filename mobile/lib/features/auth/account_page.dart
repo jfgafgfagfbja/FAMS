@@ -197,10 +197,15 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Đổi mật khẩu'),
-      content: SizedBox(
-        width: 420,
+    return PortalDialog(
+      title: 'Đổi mật khẩu',
+      maxWidth: 480,
+      actions: [
+        OutlinedButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Hủy')),
+        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Đang đổi…' : 'Đổi mật khẩu')),
+      ],
+      child: SizedBox(
+        width: double.infinity,
         child: Form(
           key: _formKey,
           child: Column(
@@ -239,10 +244,6 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
           ),
         ),
       ),
-      actions: [
-        TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Hủy')),
-        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Đang đổi…' : 'Đổi mật khẩu')),
-      ],
     );
   }
 }

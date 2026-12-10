@@ -4,6 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/api_client.dart';
 import '../core/formatters.dart';
 import '../core/theme.dart';
+import 'portal_dialog.dart';
+
+export 'portal_dialog.dart' show PortalDialog, portalInputDecoration;
 
 /// Tai du lieu bat dong bo + hien loading/loi/thu lai. builder nhan ham reload.
 class AsyncLoader<T> extends StatefulWidget {
@@ -363,17 +366,18 @@ Future<bool> confirmDialog(
 }) async {
   final result = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
+    builder: (context) => PortalDialog(
+      title: title,
+      maxWidth: 460,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
+        OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
         FilledButton(
           style: destructive ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
           onPressed: () => Navigator.pop(context, true),
           child: Text(confirmLabel),
         ),
       ],
+      child: Text(message),
     ),
   );
   return result ?? false;
@@ -392,26 +396,23 @@ Future<String?> promptText(
   return showDialog<String>(
     context: context,
     builder: (context) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 420,
-          child: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLines: maxLines,
-            minLines: 1,
-            decoration: InputDecoration(labelText: label),
-            onChanged: (_) => setState(() {}),
-          ),
-        ),
+      builder: (context, setState) => PortalDialog(
+        title: title,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
           FilledButton(
             onPressed: controller.text.trim().isEmpty ? null : () => Navigator.pop(context, controller.text.trim()),
             child: Text(confirmLabel),
           ),
         ],
+        child: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: maxLines,
+          minLines: 1,
+          decoration: portalInputDecoration(context, label: label),
+          onChanged: (_) => setState(() {}),
+        ),
       ),
     ),
   );
