@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.security import get_current_user, hash_password, require_roles
 from app.db import models
 from app.db.database import get_db
+from app.services import student_import
 from app.services.consent_service import record_consent, withdraw_consent
 from app.db.models import (FACULTY_ROLES, ROLE_ADMIN, ROLE_AFFAIRS, ROLE_LECTURER, ROLE_STUDENT,
                            ROLE_TRAINING)
@@ -80,6 +81,43 @@ def list_students(
     if limit is not None:
         query = query.limit(limit)
     return [student_out(s) for s in query.all()]
+
+
+@router.get("/import-template")
+def student_import_template(_user: models.User = Depends(require_roles(*STUDENT_MANAGERS))):
+    """Tep Excel mau de nhap danh sach SV (trang Danh sach + trang Huong dan)."""
+    return Response(
+        content=student_import.template_xlsx(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="mau_nhap_sinh_vien.xlsx"'},
+    )
+
+
+@router.post("/import", response_model=schemas.StudentImportOut)
+async def import_students(
+    file: UploadFile = File(..., description="Excel (.xlsx) hoac CSV, dong dau la tieu de cot"),
+    default_password: str = Form("", description="Mat khau ban dau cho dong khong co cot Mat khau"),
+    dry_run: bool = Form(True, description="true: chi kiem tra, khong tao tai khoan"),
+    db: Session = Depends(get_db),
+    _user: models.User = Depends(require_roles(*STUDENT_MANAGERS)),
+):
+    """Nhap mot loat SV. Luon kiem tra toan bo tep truoc; chi tao tai khoan khi dry_run=false
+    va KHONG co dong nao loi (tat ca hoac khong gi ca)."""
+    content = await file.read(student_import.MAX_BYTES + 1)
+    try:
+        rows = student_import.parse_rows(student_import.read_table(file.filename or "", content))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    student_import.validate(db, rows, default_password)
+    valid = sum(1 for r in rows if not r.errors)
+    created = 0
+    if not dry_run and rows and valid == len(rows):
+        created = student_import.create_all(db, rows, default_password)
+    return schemas.StudentImportOut(
+        total=len(rows), valid=valid, created=created,
+        rows=[schemas.StudentImportRow(row=r.row, student_code=r.student_code, full_name=r.full_name,
+                                       email=r.email, errors=r.errors) for r in rows],
+    )
 
 
 @router.get("/consent-policy", response_model=schemas.ConsentPolicyOut)

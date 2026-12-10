@@ -152,6 +152,23 @@ class StudentCreate(BaseModel):
     faculty_id: int | None = None
 
 
+class StudentImportRow(BaseModel):
+    """Mot dong trong tep nhap danh sach SV, kem loi (rong = hop le)."""
+    row: int
+    student_code: str
+    full_name: str
+    email: str
+    errors: list[str] = []
+
+
+class StudentImportOut(BaseModel):
+    """Ket qua nhap danh sach SV. dry_run (kiem tra) hoac co dong loi -> created = 0, chua tao gi."""
+    total: int
+    valid: int
+    created: int
+    rows: list[StudentImportRow]
+
+
 # ---- Ho so ca nhan (SV: hoc van + lien lac; GV: cong tac + lien lac) ----
 Gender = Literal["male", "female", "other"]
 StudyStatus = Literal["studying", "reserved", "suspended", "graduated", "dropped"]

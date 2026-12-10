@@ -13,6 +13,7 @@ import '../../widgets/paged_list.dart';
 import '../../widgets/portal_table.dart';
 import '../../widgets/pickers.dart';
 import '../../widgets/reset_password.dart';
+import 'import_students_dialog.dart';
 
 /// Tai danh sach Khoa lam lua chon dropdown trong form.
 Future<List<(Object?, String)>> facultyOptions(ApiClient api, {bool allowNone = true}) async {
@@ -89,7 +90,18 @@ class _StudentsPageState extends State<StudentsPage> {
             if (!Roles.isFaculty(role)) UnitDropdown(value: _facultyId, onChanged: (v) => setState(() => _facultyId = v)),
           ],
           actions: (reload) => [
-            if (perms.manageStudents)
+            if (perms.manageStudents) ...[
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final created = await importStudents(context);
+                  if (created != null && created > 0 && context.mounted) {
+                    showSnack(context, 'Đã nhập $created sinh viên');
+                    reload();
+                  }
+                },
+                icon: const Icon(Icons.upload_file_outlined),
+                label: const Text('Nhập danh sách'),
+              ),
               FilledButton.icon(
                 onPressed: () async {
                   if (await editStudent(context)) reload();
@@ -97,6 +109,7 @@ class _StudentsPageState extends State<StudentsPage> {
                 icon: const Icon(Icons.person_add_alt),
                 label: const Text('Thêm sinh viên'),
               ),
+            ],
           ],
           onRowTap: (s, _) => context.push('/students/${s.id}'),
           columns: [

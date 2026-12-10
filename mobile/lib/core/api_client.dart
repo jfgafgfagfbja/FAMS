@@ -16,11 +16,14 @@ class ApiException implements Exception {
 
 /// 1 file gui kem request multipart.
 class UploadFile {
-  const UploadFile(this.field, this.bytes, this.filename);
+  const UploadFile(this.field, this.bytes, this.filename, {this.contentType = 'image/jpeg'});
 
   final String field;
   final Uint8List bytes;
   final String filename;
+
+  /// Mac dinh anh JPEG (anh khuon mat, anh dai dien); tep Excel/CSV truyen kieu rieng.
+  final String contentType;
 }
 
 /// Ket qua trang danh sach co phan trang (tong so ban ghi lay tu header X-Total-Count).
@@ -192,7 +195,7 @@ class ApiClient {
         for (final file in files) {
           form.files.add(MapEntry(
             file.field,
-            MultipartFile.fromBytes(file.bytes, filename: file.filename, contentType: DioMediaType('image', 'jpeg')),
+            MultipartFile.fromBytes(file.bytes, filename: file.filename, contentType: DioMediaType.parse(file.contentType)),
           ));
         }
         return (await _dio.post<dynamic>(path, data: form)).data;
